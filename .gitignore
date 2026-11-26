@@ -1,0 +1,18 @@
+# Сборка и временные файлы
+build/
+dist/
+*.spec
+
+# Логи программы
+photodrop_run.log
+photodrop_run.log.err
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Система
+.DS_Store
+Thumbs.db

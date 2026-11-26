@@ -1,0 +1,383 @@
+"""Переводы Photodrop: русский, английский, китайский.
+
+Один модуль на все языки: так проще заметить, что ключ забыли
+в одном из языков, — при загрузке страницы или сборке окна.
+
+GUI — надписи в окне программы, WEB — надписи на странице телефона.
+"""
+
+from __future__ import annotations
+
+DEFAULT_LANGUAGE = "ru"
+
+LANGUAGES = ("ru", "en", "zh")
+
+# Название языка в списке выбора — само на себе не переводится.
+LANGUAGE_NAMES = {
+    "ru": "Русский",
+    "en": "English",
+    "zh": "中文",
+}
+
+# Код языка для HTML-страницы (zh — это zh-CN).
+HTML_LANG = {"ru": "ru", "en": "en", "zh": "zh-CN"}
+
+
+def normalize(code: str | None) -> str:
+    """Приводит код языка к одному из поддерживаемых."""
+    value = (code or "").strip().lower()[:2]
+    return value if value in LANGUAGES else DEFAULT_LANGUAGE
+
+
+# ----------------------------------------------------------------------
+# Надписи окна программы
+# ----------------------------------------------------------------------
+GUI = {
+    "ru": {
+        "window_title": "Photodrop — приём фото с телефона",
+        "status_starting": "Запуск…",
+        "status_phone_online": "Телефон на связи",
+        "status_waiting": "Ожидание телефона",
+        "status_new_photo": "Новый снимок",
+        "status_saved_all": "Сохранено всё",
+        "access_title": "Как подключается телефон",
+        "access_local": "Локально",
+        "access_internet": "Через интернет",
+        "access_local_state": "локальная сеть",
+        "access_internet_state": "через интернет",
+        "mode_note_local": "Телефон и компьютер в одной сети — интернет не нужен",
+        "mode_note_internet": "Связь через интернет — работает из любой сети",
+        "map_phone": "Телефон",
+        "map_pc": "Компьютер",
+        "map_router": "Роутер",
+        "map_internet": "Интернет",
+        "map_wifi": "Wi-Fi",
+        "map_tunnel": "туннель",
+        "map_phone_net": "интернет",
+        "tunnel_connecting": "подключаемся…",
+        "tunnel_working": "работает",
+        "tunnel_failed": "не удалось запустить туннель",
+        "tunnel_error": "ошибка туннеля",
+        "tunnel_registering": "ждём регистрации… (обычно около минуты)",
+        "tunnel_link_copied": "ссылка скопирована",
+        "tunnel_link_hint": "клик — скопировать ссылку с кодом",
+        "tunnel_downloading": "качаем cloudflared…",
+        "tunnel_downloading_progress": "качаем cloudflared… {percent}%",
+        "tunnel_download_error": "ошибка загрузки: {error}",
+        "tunnel_ready_text": "адрес готов",
+        "tunnel_reconnecting": "туннель оборвался — переподключаемся…",
+        "tunnel_gave_up": "туннель не поднялся — проверьте интернет",
+        "folder_frame": "Папка назначения",
+        "open_folder": "Открыть папку",
+        "queue_frame": "Ожидают подтверждения",
+        "col_file": "Файл",
+        "col_size": "Размер",
+        "btn_save": "Сохранить",
+        "btn_reject": "Отклонить",
+        "btn_save_all": "Сохранить всё",
+        "btn_reject_all": "Отклонить всё",
+        "bottom_hint": "Файл попадает в папку только после нажатия «Сохранить».",
+        "wifi_hidden": "Wi-Fi: имя сети скрыто системой",
+        "qr_hint_title": "Наведи камеру телефона на код",
+        "vpn_warning": "выключи VPN",
+        "qr_unavailable": "QR недоступен",
+        "firewall_warning": (
+            "Брандмауэр может не пустить телефон: запустите программу "
+            "от имени администратора (или разрешите входящие вручную)."
+        ),
+        "dialog_cloudflared_title": "Нужен cloudflared",
+        "dialog_cloudflared_text": (
+            "Внешняя программа cloudflared не найдена.\n\n"
+            "Скачать её сейчас? Это около 55 МБ, нужно один раз."
+        ),
+        "dialog_folder_error_title": "Не удалось открыть папку",
+        "about_button": "О программе",
+        "about_title": "Photodrop — о программе",
+        "about_version": "Версия {version}",
+        "about_desc": (
+            "Программа принимает фото и любые файлы с телефона: по локальной "
+            "сети или из интернета. Файл попадает в папку только после "
+            "подтверждения на компьютере."
+        ),
+        "about_donate_title": "Поддержать разработку",
+        "about_donate_hint": (
+            "Напишите здесь, как помочь проекту: ссылка на донат, кошелёк "
+            "или канал. Текст сохраняется в программе."
+        ),
+        "about_donate_link": "Поддержать на Boosty",
+        "about_link_opened": "страница поддержки открыта",
+        "about_default_text": (
+            "Photodrop — бесплатная программа без рекламы и подписок. "
+            "Если она оказалась полезна, буду рад поддержке: "
+            "https://boosty.to/malkevich/donate"
+        ),
+        "about_save": "Сохранить",
+        "about_saved": "Текст сохранён",
+        "about_copy": "Скопировать текст",
+        "about_copied": "Текст скопирован",
+        "about_close": "Закрыть",
+        "size_b": "Б",
+        "size_kb": "КБ",
+        "size_mb": "МБ",
+    },
+    "en": {
+        "window_title": "Photodrop — receive photos from your phone",
+        "status_starting": "Starting…",
+        "status_phone_online": "Phone is online",
+        "status_waiting": "Waiting for phone",
+        "status_new_photo": "New photo",
+        "status_saved_all": "All saved",
+        "access_title": "How the phone connects",
+        "access_local": "Local",
+        "access_internet": "Via internet",
+        "access_local_state": "local network",
+        "access_internet_state": "via internet",
+        "mode_note_local": "Phone and computer are on one network — no internet needed",
+        "mode_note_internet": "Connection through the internet — works from any network",
+        "map_phone": "Phone",
+        "map_pc": "Computer",
+        "map_router": "Router",
+        "map_internet": "Internet",
+        "map_wifi": "Wi-Fi",
+        "map_tunnel": "tunnel",
+        "map_phone_net": "internet",
+        "tunnel_connecting": "connecting…",
+        "tunnel_working": "working",
+        "tunnel_failed": "could not start the tunnel",
+        "tunnel_error": "tunnel error",
+        "tunnel_registering": "waiting for registration… (about a minute)",
+        "tunnel_link_copied": "link copied",
+        "tunnel_link_hint": "click to copy the link with the code",
+        "tunnel_downloading": "downloading cloudflared…",
+        "tunnel_downloading_progress": "downloading cloudflared… {percent}%",
+        "tunnel_download_error": "download error: {error}",
+        "tunnel_ready_text": "address ready",
+        "tunnel_reconnecting": "the tunnel dropped - reconnecting…",
+        "tunnel_gave_up": "the tunnel could not be raised - check the internet",
+        "folder_frame": "Target folder",
+        "open_folder": "Open folder",
+        "queue_frame": "Awaiting confirmation",
+        "col_file": "File",
+        "col_size": "Size",
+        "btn_save": "Save",
+        "btn_reject": "Reject",
+        "btn_save_all": "Save all",
+        "btn_reject_all": "Reject all",
+        "bottom_hint": "A file lands in the folder only after you press «Save».",
+        "wifi_hidden": "Wi-Fi: network name hidden by the system",
+        "qr_hint_title": "Point the phone camera at the code",
+        "vpn_warning": "turn off VPN",
+        "qr_unavailable": "QR unavailable",
+        "firewall_warning": (
+            "The firewall may block the phone: run the program as administrator "
+            "(or allow incoming connections manually)."
+        ),
+        "dialog_cloudflared_title": "cloudflared is required",
+        "dialog_cloudflared_text": (
+            "The external cloudflared program was not found.\n\n"
+            "Download it now? About 55 MB, needed only once."
+        ),
+        "dialog_folder_error_title": "Could not open the folder",
+        "about_button": "About",
+        "about_title": "Photodrop — about",
+        "about_version": "Version {version}",
+        "about_desc": (
+            "The program receives photos and any files from your phone: over "
+            "the local network or from the internet. A file lands in the "
+            "folder only after you confirm it on the computer."
+        ),
+        "about_donate_title": "Support development",
+        "about_donate_hint": (
+            "Write here how to support the project: a donation link, a wallet "
+            "or a channel. The text is saved in the program."
+        ),
+        "about_donate_link": "Support on Boosty",
+        "about_link_opened": "support page opened",
+        "about_default_text": (
+            "Photodrop is free, with no ads and no subscriptions. If it has "
+            "been useful to you, I would be glad to accept support: "
+            "https://boosty.to/malkevich/donate"
+        ),
+        "about_save": "Save",
+        "about_saved": "Text saved",
+        "about_copy": "Copy text",
+        "about_copied": "Text copied",
+        "about_close": "Close",
+        "size_b": "B",
+        "size_kb": "KB",
+        "size_mb": "MB",
+    },
+    "zh": {
+        "window_title": "Photodrop — 从手机接收照片",
+        "status_starting": "启动中…",
+        "status_phone_online": "手机已连接",
+        "status_waiting": "等待手机连接",
+        "status_new_photo": "新照片",
+        "status_saved_all": "已全部保存",
+        "access_title": "手机如何连接",
+        "access_local": "局域网",
+        "access_internet": "通过互联网",
+        "access_local_state": "局域网",
+        "access_internet_state": "通过互联网",
+        "mode_note_local": "手机和电脑在同一网络中——无需互联网",
+        "mode_note_internet": "通过互联网连接——在任何网络中都可以使用",
+        "map_phone": "手机",
+        "map_pc": "电脑",
+        "map_router": "路由器",
+        "map_internet": "互联网",
+        "map_wifi": "Wi-Fi",
+        "map_tunnel": "隧道",
+        "map_phone_net": "互联网",
+        "tunnel_connecting": "连接中…",
+        "tunnel_working": "运行中",
+        "tunnel_failed": "无法启动隧道",
+        "tunnel_error": "隧道错误",
+        "tunnel_registering": "正在注册…（通常约需一分钟）",
+        "tunnel_link_copied": "链接已复制",
+        "tunnel_link_hint": "点击复制带代码的链接",
+        "tunnel_downloading": "正在下载 cloudflared…",
+        "tunnel_downloading_progress": "正在下载 cloudflared… {percent}%",
+        "tunnel_download_error": "下载错误：{error}",
+        "tunnel_ready_text": "地址已就绪",
+        "tunnel_reconnecting": "隧道断开——正在重新连接…",
+        "tunnel_gave_up": "隧道无法建立——请检查网络",
+        "folder_frame": "目标文件夹",
+        "open_folder": "打开文件夹",
+        "queue_frame": "等待确认",
+        "col_file": "文件",
+        "col_size": "大小",
+        "btn_save": "保存",
+        "btn_reject": "拒绝",
+        "btn_save_all": "全部保存",
+        "btn_reject_all": "全部拒绝",
+        "bottom_hint": "只有在按下“保存”后，文件才会进入文件夹。",
+        "wifi_hidden": "Wi-Fi：系统隐藏了网络名称",
+        "qr_hint_title": "用手机摄像头对准二维码",
+        "vpn_warning": "请关闭 VPN",
+        "qr_unavailable": "二维码不可用",
+        "firewall_warning": (
+            "防火墙可能拦截手机：请以管理员身份运行程序"
+            "（或手动允许传入连接）。"
+        ),
+        "dialog_cloudflared_title": "需要 cloudflared",
+        "dialog_cloudflared_text": (
+            "未找到外部程序 cloudflared。\n\n"
+            "现在下载吗？约 55 MB，只需下载一次。"
+        ),
+        "dialog_folder_error_title": "无法打开文件夹",
+        "about_button": "关于",
+        "about_title": "Photodrop — 关于",
+        "about_version": "版本 {version}",
+        "about_desc": (
+            "程序从手机接收照片和任意文件：可以通过局域网，也可以从互联网。"
+            "只有在电脑上确认后，文件才会进入文件夹。"
+        ),
+        "about_donate_title": "支持开发",
+        "about_donate_hint": (
+            "在这里写明如何支持本项目：赞助链接、钱包或频道。文字会保存在程序里。"
+        ),
+        "about_donate_link": "在 Boosty 支持",
+        "about_link_opened": "支持页面已打开",
+        "about_default_text": (
+            "Photodrop 是完全免费、无广告、无订阅的程序。"
+            "如果它对你有用，欢迎支持一下："
+            "https://boosty.to/malkevich/donate"
+        ),
+        "about_save": "保存",
+        "about_saved": "文字已保存",
+        "about_copy": "复制文字",
+        "about_copied": "文字已复制",
+        "about_close": "关闭",
+        "size_b": "字节",
+        "size_kb": "KB",
+        "size_mb": "MB",
+    },
+}
+
+
+# ----------------------------------------------------------------------
+# Надписи страницы телефона
+# ----------------------------------------------------------------------
+WEB = {
+    "ru": {
+        "folder": "Папка на компьютере:",
+        "btn_camera": "Сделать фото",
+        "btn_gallery": "Выбрать из галереи",
+        "btn_files": "Выбрать файлы (любые)",
+        "picked": "Выбрано",
+        "empty_picked": "Пока ничего не выбрано",
+        "btn_send": "Отправить на компьютер",
+        "btn_clear": "Очистить",
+        "sent": "Отправленные",
+        "empty_sent": "Пока пусто",
+        "live": "связь…",
+        "file_count": "{count} файл(ов)",
+        "st_saved": "сохранено",
+        "st_rejected": "отклонено",
+        "st_failed": "ошибка",
+        "st_uploading": "отправляется",
+        "st_pending": "ждёт подтверждения",
+        "live_online": "компьютер на связи",
+        "live_offline": "нет связи с компьютером",
+        "saved_to": "Сохранено: {path}",
+        "size_b": "Б",
+    },
+    "en": {
+        "folder": "Folder on the computer:",
+        "btn_camera": "Take a photo",
+        "btn_gallery": "Choose from gallery",
+        "btn_files": "Choose files (any type)",
+        "picked": "Selected",
+        "empty_picked": "Nothing selected yet",
+        "btn_send": "Send to computer",
+        "btn_clear": "Clear",
+        "sent": "Sent",
+        "empty_sent": "Nothing here yet",
+        "live": "connecting…",
+        "file_count": "{count} file(s)",
+        "st_saved": "saved",
+        "st_rejected": "rejected",
+        "st_failed": "error",
+        "st_uploading": "sending",
+        "st_pending": "awaiting confirmation",
+        "live_online": "computer is online",
+        "live_offline": "no connection to the computer",
+        "saved_to": "Saved: {path}",
+        "size_b": "B",
+    },
+    "zh": {
+        "folder": "电脑上的文件夹：",
+        "btn_camera": "拍照",
+        "btn_gallery": "从相册选择",
+        "btn_files": "选择文件（任意类型）",
+        "picked": "已选择",
+        "empty_picked": "尚未选择任何内容",
+        "btn_send": "发送到电脑",
+        "btn_clear": "清除",
+        "sent": "已发送",
+        "empty_sent": "暂无内容",
+        "live": "连接中…",
+        "file_count": "{count} 个文件",
+        "st_saved": "已保存",
+        "st_rejected": "已拒绝",
+        "st_failed": "错误",
+        "st_uploading": "发送中",
+        "st_pending": "等待确认",
+        "live_online": "电脑已连接",
+        "live_offline": "无法连接电脑",
+        "saved_to": "已保存：{path}",
+        "size_b": "字节",
+    },
+}
+
+
+def gui(key: str, lang: str = DEFAULT_LANGUAGE) -> str:
+    """Надпись окна программы."""
+    table = GUI.get(normalize(lang), GUI[DEFAULT_LANGUAGE])
+    return table.get(key, key)
+
+
+def web(key: str, lang: str = DEFAULT_LANGUAGE) -> str:
+    """Надпись страницы телефона."""
+    table = WEB.get(normalize(lang), WEB[DEFAULT_LANGUAGE])
+    return table.get(key, key)
