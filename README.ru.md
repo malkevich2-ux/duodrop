@@ -418,6 +418,7 @@ py -m PyInstaller --noconfirm --clean --onefile --windowed `
 | `tools/test_gui_lang_about.py` | Проверка языка и окна «О программе» |
 | `tools/test_gui_new_features.py` | Живая проверка текста, HEIC, буфера и выбора папки |
 | `tools/test_gui_send.py` | Живая проверка вкладки «На телефон» и автоочистки |
+| `tools/shot_send.py` | Снимок вкладки «На телефон» с примерами отправки |
 | `tools/check_js.py` | Проверка скрипта страницы через node --check |
 | `tools/upload_via_url.py` | Отправка файла на публичную ссылку |
 | `tools/fake_vpn.py` | Фейковый процесс VPN-клиента для проверки |

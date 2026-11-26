@@ -438,6 +438,7 @@ drive: the settings, the target folder and the log live in
 | `tools/test_gui_lang_about.py` | Check of the language and the “About” window |
 | `tools/test_gui_new_features.py` | Live check of text, HEIC, clipboard and the folder picker |
 | `tools/test_gui_send.py` | Live check of the “To phone” tab and the download cleanup |
+| `tools/shot_send.py` | Screenshot of the “To phone” tab with sample items |
 | `tools/check_js.py` | Check of the page script via node --check |
 | `tools/upload_via_url.py` | Sending a file to a public link |
 | `tools/fake_vpn.py` | A fake VPN client process for testing |
