@@ -122,6 +122,10 @@ The program window has two tabs: **“Receive”** (what it always did) and
 computer itself, so files travel back over the very same route: the local
 network or the external tunnel.
 
+**The QR code is in both tabs** — it is the same one: the phone opens the
+same page, and that page carries the “From the computer” card with the
+sent files and texts.
+
 ![Sending to the phone](docs/screenshot_send.png)
 
 On the “To phone” tab you can:

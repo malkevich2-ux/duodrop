@@ -141,6 +141,18 @@ GUI = {
         "tab_receive": "Приём",
         "tab_send": "На телефон",
         "send_frame": "Отправить на телефон",
+        "send_qr_frame": "QR-код для телефона",
+        "send_qr_title": "Отсканируйте камерой телефона",
+        "send_qr_hint": (
+            "На странице телефона появится карточка «С компьютера» — "
+            "оттуда забирают отправленные файлы и текст."
+        ),
+        "send_qr_frame": "QR-код для телефона",
+        "send_qr_title": "Отсканируйте камерой телефона",
+        "send_qr_hint": (
+            "На странице телефона появится карточка «С компьютера» — "
+            "оттуда забирают отправленные файлы и текст."
+        ),
         "send_drop_hint": "Перетащите файлы сюда",
         "send_drop_hint_no_dnd": "Перетаскивание недоступно — выберите файлы кнопкой",
         "btn_add_files": "Добавить файлы…",
@@ -162,8 +174,7 @@ GUI = {
         "btn_remove": "Убрать",
         "btn_clear_sent": "Очистить отправленное",
         "send_hint": (
-            "Файлы копируются в служебную папку программы. После скачивания "
-            "копия удаляется — оригинал остаётся на месте."
+            "Копия удаляется после скачивания — оригинал не трогаем."
         ),
         "status_sent_to_phone": "Отправлено на телефон",
         "status_folder_sent": "Из папки отправлено: {count}",
@@ -284,6 +295,18 @@ GUI = {
         "tab_receive": "Receive",
         "tab_send": "To phone",
         "send_frame": "Send to phone",
+        "send_qr_frame": "QR code for your phone",
+        "send_qr_title": "Scan it with your phone camera",
+        "send_qr_hint": (
+            "The phone page will show a “From the computer” card — "
+            "that is where the sent files and texts are taken from."
+        ),
+        "send_qr_frame": "QR code for your phone",
+        "send_qr_title": "Scan it with your phone camera",
+        "send_qr_hint": (
+            "The phone page will show a “From the computer” card — "
+            "that is where the sent files and texts are taken from."
+        ),
         "send_drop_hint": "Drag files here",
         "send_drop_hint_no_dnd": "Drag and drop is unavailable — pick files with the button",
         "btn_add_files": "Add files…",
@@ -305,8 +328,7 @@ GUI = {
         "btn_remove": "Remove",
         "btn_clear_sent": "Clear sent",
         "send_hint": (
-            "Files are copied into the program's service folder. The copy is "
-            "deleted after the download — the original stays where it is."
+            "The copy is deleted after the download — the original is safe."
         ),
         "status_sent_to_phone": "Sent to the phone",
         "status_folder_sent": "Sent from the folder: {count}",
@@ -424,6 +446,16 @@ GUI = {
         "tab_receive": "接收",
         "tab_send": "发送到手机",
         "send_frame": "发送到手机",
+        "send_qr_frame": "手机二维码",
+        "send_qr_title": "用手机相机扫描",
+        "send_qr_hint": (
+            "手机页面会出现“来自电脑”卡片，已发送的文件和文字就在那里。"
+        ),
+        "send_qr_frame": "手机二维码",
+        "send_qr_title": "用手机相机扫描",
+        "send_qr_hint": (
+            "手机页面会出现“来自电脑”卡片，已发送的文件和文字就在那里。"
+        ),
         "send_drop_hint": "把文件拖到这里",
         "send_drop_hint_no_dnd": "拖放不可用 — 请用按钮选择文件",
         "btn_add_files": "添加文件…",
@@ -445,8 +477,7 @@ GUI = {
         "btn_remove": "移除",
         "btn_clear_sent": "清空已发送",
         "send_hint": (
-            "文件会复制到程序的专用目录。下载后复制件会被删除 —— "
-            "原文件仍留在原处。"
+            "下载后副本会删除，原文件不受影响。"
         ),
         "status_sent_to_phone": "已发送到手机",
         "status_folder_sent": "已从文件夹发送：{count}",

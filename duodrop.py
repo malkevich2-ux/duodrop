@@ -67,6 +67,10 @@ except Exception:  # noqa: BLE001 — пакета может не быть, э�
 # Размер QR-кода — одинаковый для обоих режимов.
 QR_SIZE = 160
 
+# На вкладке «На телефон» код помельче: там он лежит рядом с
+# кнопками, и место в окне дороже.
+QR_SIZE_SEND = 140
+
 # Страница поддержки: показывается в окне «О программе» кликабельной
 # строкой и подставляется в текст просьбы о донате по умолчанию.
 DONATE_URL = "https://boosty.to/malkevich/donate"
@@ -607,6 +611,9 @@ class DuoDropApp(_AppBase):
         self.tab_labels["tab_receive"].configure(text=i18n.gui("tab_receive", lang))
         self.tab_labels["tab_send"].configure(text=i18n.gui("tab_send", lang))
         self.send_frame.configure(text=i18n.gui("send_frame", lang))
+        self.send_qr_frame.configure(text=i18n.gui("send_qr_frame", lang))
+        self.send_qr_title.configure(text=i18n.gui("send_qr_title", lang))
+        self.send_qr_hint.configure(text=i18n.gui("send_qr_hint", lang))
         self.send_queue_frame.configure(text=i18n.gui("send_queue_frame", lang))
         self.add_files_button.configure(text=i18n.gui("btn_add_files", lang))
         self.choose_folder_button.configure(text=i18n.gui("btn_choose_folder", lang))
@@ -928,6 +935,24 @@ class DuoDropApp(_AppBase):
     # ------------------------------------------------------------------
     # QR и адрес
     # ------------------------------------------------------------------
+    def _show_qr_photo(self, photo, photo_send=None):
+        """Показывает QR-код в обеих вкладках.
+
+        photo — большой код (вкладка «Приём»), photo_send — помельче
+        (вкладка «На телефон»). None, если код построить не удалось:
+        тогда в обеих вкладках показывается подсказка.
+        """
+        if photo is None:
+            for label in (self.qr_label, self.qr_label_send):
+                label.configure(
+                    image="", text=i18n.gui("qr_unavailable", self.language)
+                )
+            return
+        self.qr_label.configure(image=photo, text="")
+        self.qr_label_send.configure(
+            image=photo_send if photo_send is not None else photo, text=""
+        )
+
     def _refresh_qr(self):
         """Перерисовывает QR: публичный, если включён туннель, иначе локальный."""
         if self.app.tunnel_ready and self.app.tunnel_url:
@@ -947,11 +972,14 @@ class DuoDropApp(_AppBase):
             image = qrmake.build_qr_image(url, box_size=7, border=3)
             image = image.resize((QR_SIZE, QR_SIZE), Image.NEAREST)
             self.qr_photo = ImageTk.PhotoImage(image)
-            self.qr_label.configure(image=self.qr_photo, text="")
+            small = image.resize((QR_SIZE_SEND, QR_SIZE_SEND), Image.NEAREST)
+            self.qr_photo_send = ImageTk.PhotoImage(small)
+            self._show_qr_photo(self.qr_photo, self.qr_photo_send)
         except Exception:
-            self.qr_label.configure(image="", text=i18n.gui("qr_unavailable", self.language))
+            self._show_qr_photo(None)
 
         self.url_label.configure(text=f"{ip}:{self.port}")
+        self.send_qr_caption.configure(text=f"{ip}:{self.port}")
         self.tunnel_link.configure(text="")
         self.tunnel_link_hint.configure(text="")
         self.tunnel_link_full = ""
@@ -1380,17 +1408,47 @@ class DuoDropApp(_AppBase):
         """Вкладка «На телефон»: файлы, папка-источник, текст и буфер."""
         frame = self.tab_send
 
+        # --- QR-код ----------------------------------------------------
+        # Тот же код, что во вкладке «Приём»: телефон открывает эту же
+        # страницу, а на ней карточка «С компьютера» с отправленным.
+        # Поэтому код нужен в обеих вкладках.
+        self.send_qr_frame = ttk.LabelFrame(frame, text="", padding=8)
+        self.send_qr_frame.pack(fill="x")
+
+        qr_row = ttk.Frame(self.send_qr_frame, style="Card.TFrame")
+        qr_row.pack(fill="x")
+
+        self.qr_label_send = ttk.Label(qr_row, anchor="center", style="Card.TLabel")
+        self.qr_label_send.pack(side="left")
+
+        qr_text = ttk.Frame(qr_row, style="Card.TFrame")
+        qr_text.pack(side="left", fill="x", expand=True, padx=(14, 0))
+
+        self.send_qr_title = ttk.Label(
+            qr_text, text="", style="Card.TLabel", wraplength=400, justify="left"
+        )
+        self.send_qr_title.pack(anchor="w")
+        self.send_qr_caption = ttk.Label(
+            qr_text, text="", style="CardMuted.TLabel", font=("Consolas", 9),
+            wraplength=400, justify="left",
+        )
+        self.send_qr_caption.pack(anchor="w", pady=(6, 0))
+        self.send_qr_hint = ttk.Label(
+            qr_text, text="", style="CardMuted.TLabel", wraplength=400, justify="left"
+        )
+        self.send_qr_hint.pack(anchor="w", pady=(6, 0))
+
         # --- Что отправить --------------------------------------------
-        self.send_frame = ttk.LabelFrame(frame, text="", padding=12)
-        self.send_frame.pack(fill="x")
+        self.send_frame = ttk.LabelFrame(frame, text="", padding=10)
+        self.send_frame.pack(fill="x", pady=(10, 0))
 
         # Зона перетаскивания. Рамка становится синей, когда файл
         # заносят над окном.
         self.drop_zone = tk.Frame(
-            self.send_frame, bg=CARD, height=64, highlightthickness=2,
+            self.send_frame, bg=CARD, height=48, highlightthickness=2,
             highlightbackground=BORDER, highlightcolor=ACCENT,
         )
-        self.drop_zone.pack(fill="x", pady=(0, 10))
+        self.drop_zone.pack(fill="x", pady=(0, 8))
         self.drop_hint = tk.Label(
             self.drop_zone, text="", bg=CARD, fg=MUTED, font=("Segoe UI", 10),
         )
@@ -1410,7 +1468,7 @@ class DuoDropApp(_AppBase):
 
         # Папка-источник: её содержимое уходит на телефон по кнопке.
         source = ttk.Frame(self.send_frame, style="Card.TFrame")
-        source.pack(fill="x", pady=(10, 0))
+        source.pack(fill="x", pady=(8, 0))
         self.source_label = ttk.Label(
             source, text="", style="CardMuted.TLabel", anchor="w"
         )
@@ -1422,16 +1480,16 @@ class DuoDropApp(_AppBase):
         self.send_text_label = ttk.Label(
             self.send_frame, text="", style="Card.TLabel"
         )
-        self.send_text_label.pack(anchor="w", pady=(10, 0))
+        self.send_text_label.pack(anchor="w", pady=(8, 0))
         self.send_text_box = tk.Text(
-            self.send_frame, height=3, font=("Segoe UI", 10), wrap="word",
+            self.send_frame, height=2, font=("Segoe UI", 10), wrap="word",
             bg=CARD, fg=TEXT, relief="flat", highlightthickness=1,
             highlightbackground=BORDER, highlightcolor=ACCENT, padx=8, pady=6,
         )
         self.send_text_box.pack(fill="x", pady=(4, 0))
 
         text_buttons = ttk.Frame(self.send_frame, style="Card.TFrame")
-        text_buttons.pack(fill="x", pady=(8, 0))
+        text_buttons.pack(fill="x", pady=(6, 0))
         self.send_text_button = ttk.Button(
             text_buttons, text="", command=self._send_text
         )
@@ -1442,13 +1500,13 @@ class DuoDropApp(_AppBase):
         self.send_clipboard_button.pack(side="left", padx=(8, 0))
 
         # --- Что уже отправлено ---------------------------------------
-        self.send_queue_frame = ttk.LabelFrame(frame, text="", padding=12)
+        self.send_queue_frame = ttk.LabelFrame(frame, text="", padding=10)
         self.send_queue_frame.pack(fill="both", expand=True, pady=(10, 0))
 
         body = ttk.Frame(self.send_queue_frame, style="Card.TFrame")
         body.pack(fill="both", expand=True)
         self.send_tree = ttk.Treeview(
-            body, columns=("name", "size", "state"), show="headings", height=7
+            body, columns=("name", "size", "state"), show="headings", height=6
         )
         self.send_tree.heading("name", text="")
         self.send_tree.heading("size", text="")
@@ -1791,11 +1849,13 @@ class DuoDropApp(_AppBase):
             image = qrmake.build_qr_image(link, box_size=4, border=2)
             image = image.resize((QR_SIZE, QR_SIZE), Image.NEAREST)
             self.tunnel_photo = ImageTk.PhotoImage(image)
-            self.qr_label.configure(image=self.tunnel_photo, text="")
+            small = image.resize((QR_SIZE_SEND, QR_SIZE_SEND), Image.NEAREST)
+            self.tunnel_photo_send = ImageTk.PhotoImage(small)
+            self._show_qr_photo(self.tunnel_photo, self.tunnel_photo_send)
         except Exception:
-            self.qr_label.configure(
-                image="", text=i18n.gui("tunnel_ready_text", self.language)
-            )
+            self._show_qr_photo(None)
+
+        self.send_qr_caption.configure(text=host)
 
     def _on_tunnel_log(self, line: str):
         """Вывод туннеля: пишем в журнал и ловим настоящие ошибки.

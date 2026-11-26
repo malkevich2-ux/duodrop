@@ -81,6 +81,21 @@ def main() -> int:
         "видна только выбранная вкладка",
     )
 
+    print("\n1a. QR-код в обеих вкладках")
+    check(bool(app.qr_label.cget("image")), "во вкладке «Приём» QR есть")
+    check(bool(app.qr_label_send.cget("image")), "во вкладке «На телефон» QR есть")
+    check(
+        app.send_qr_frame.winfo_ismapped(),
+        "карточка с QR видна на активной вкладке",
+    )
+    check(
+        app.send_qr_caption.cget("text") == app.url_label.cget("text")
+        and app.send_qr_caption.cget("text") != "",
+        f"под QR тот же адрес: {app.send_qr_caption.cget('text')!r}",
+    )
+    check(app.send_qr_title.cget("text") != "", "есть заголовок над QR")
+    check(app.send_qr_hint.cget("text") != "", "есть пояснение под QR")
+
     print("\n2. Файл добавлен в очередь отправки")
     source = Path(tmp.name) / "счёт-42.txt"
     source.write_text("данные счёта 42", encoding="utf-8")
