@@ -27,6 +27,7 @@ from PIL import Image, ImageTk
 import clipboard
 import heic
 import netguard
+import outbox as outbox_mod
 import qrmake
 import server
 import storage
@@ -41,6 +42,7 @@ from config import (
     DEFAULT_FOLDER_NAME,
     DEFAULT_PORT,
     DOWNLOADS_DIR,
+    OUTBOX_DIR,
     TOKEN_TTL_SECONDS,
     VERSION,
     ensure_app_dirs,
@@ -49,6 +51,18 @@ from config import (
 )
 
 PENDING_DIR = APPDATA_DIR / "pending"
+
+# Перетаскивание файлов в окно: работает, если установлен tkinterdnd2.
+# Без него программа работает как прежде — файлы выбираются диалогом.
+try:
+    from tkinterdnd2 import DND_FILES, TkinterDnD
+
+    HAS_DND = True
+    _AppBase = TkinterDnD.Tk
+except Exception:  # noqa: BLE001 — пакета может не быть, это не поломка
+    DND_FILES = None
+    HAS_DND = False
+    _AppBase = tk.Tk
 
 # Размер QR-кода — одинаковый для обоих режимов.
 QR_SIZE = 160
@@ -85,7 +99,7 @@ def _rounded_rect(canvas, x1, y1, x2, y2, radius=8, **kwargs):
     return canvas.create_polygon(points, smooth=True, **kwargs)
 
 
-class PhotodropApp(tk.Tk):
+class PhotodropApp(_AppBase):
     """Главное окно программы."""
 
     def __init__(self, firewall_ok: bool = True):
@@ -94,7 +108,7 @@ class PhotodropApp(tk.Tk):
         self._set_window_icon()
         # Размер с запасом: нижняя подпись не должна обрезаться. Положение
         # задано явно, чтобы окно целиком помещалось над панелью задач.
-        self.geometry("680x900+40+30")
+        self.geometry("680x930+40+20")
         self.minsize(660, 660)
         self.firewall_ok = firewall_ok
 
@@ -109,6 +123,8 @@ class PhotodropApp(tk.Tk):
         ]
         # Переводить ли .heic в .jpg при сохранении.
         self.convert_heic = bool(self.settings.get("heic_to_jpg", True))
+        # Папка-источник для отправки на телефон.
+        self.send_folder = str(self.settings.get("send_folder") or "")
 
         ensure_app_dirs()
         self.target_dir = self._resolve_target_dir()
@@ -116,11 +132,16 @@ class PhotodropApp(tk.Tk):
         self.store.prepare()
         self.store.set_target(self.target_dir)
 
+        # Реестр отправки на телефон: копии файлов и тексты.
+        self.outbox = outbox_mod.Outbox(OUTBOX_DIR)
+        self.outbox.prepare()
+
         self.app = server.PhotodropServer(
             self.store,
             self.tokens,
             self.limiter,
             on_event=self._on_server_event,
+            outbox=self.outbox,
         )
         self.app.language = self.language
         self.app.convert_heic = self.convert_heic
@@ -167,6 +188,9 @@ class PhotodropApp(tk.Tk):
         self._apply_language()
         self._save_settings()
         self.after(300, self._tick)
+        # Зоны перетаскивания подписываются после появления окна: до
+        # этого у виджетов нет настоящих окон Windows.
+        self.after(400, self._register_drop_targets)
         # Автостарт туннеля — для проверок и для запуска «в один клик».
         if os.environ.get("PHOTODROP_AUTO_TUNNEL"):
             self.after(1500, self._start_tunnel)
@@ -245,6 +269,9 @@ class PhotodropApp(tk.Tk):
         style.map("TCombobox", fieldbackground=[("readonly", CARD)],
                   bordercolor=[("focus", ACCENT)])
 
+        # Вкладки нарисованы своей полосой — стили ttk.Notebook не нужны.
+        style.configure("TFrame", background=BG)
+
         # Список файлов.
         style.configure("Treeview", background=CARD, fieldbackground=CARD,
                         foreground=TEXT, bordercolor=CARD, lightcolor=CARD,
@@ -295,10 +322,39 @@ class PhotodropApp(tk.Tk):
         )
         self.about_button.pack(side="right", padx=(0, 8))
 
+        # --- Вкладки: «Приём» и «На телефон» -------------------------
+        # Собственная полоса вкладок вместо ttk.Notebook: тема clam
+        # рисует на вкладках объёмную рамку, а окно сделано в плоском
+        # стиле — выглядело бы чужеродно.
+        self.tab_bar = tk.Frame(self, bg=BG)
+        self.tab_bar.pack(fill="x", padx=16, pady=(0, 2))
+        self.tab_pages: dict[str, tk.Widget] = {}
+        self.tab_labels: dict[str, tk.Label] = {}
+        self.current_tab = "tab_receive"
+        for key in ("tab_receive", "tab_send"):
+            label = tk.Label(
+                self.tab_bar, text="", bg=BG, fg=MUTED,
+                font=("Segoe UI", 10), cursor="hand2", padx=16, pady=7,
+            )
+            label.pack(side="left")
+            label.bind("<Button-1>", lambda _event, k=key: self._select_tab(k))
+            self.tab_labels[key] = label
+
+        self.tab_container = tk.Frame(self, bg=BG)
+        self.tab_container.pack(fill="both", expand=True, padx=10, pady=(0, 4))
+        self.tab_receive = ttk.Frame(
+            self.tab_container, style="TFrame", padding=(6, 6, 6, 0)
+        )
+        self.tab_send = ttk.Frame(
+            self.tab_container, style="TFrame", padding=(6, 6, 6, 0)
+        )
+        self.tab_pages["tab_receive"] = self.tab_receive
+        self.tab_pages["tab_send"] = self.tab_send
+
         # --- QR-код: один на оба режима ---------------------------
         # Пока туннель выключен — QR локального адреса, когда включён —
         # публичного. Два QR рядом смотрелись бы неопрятно.
-        qr_frame = ttk.Frame(self, padding=(16, 0, 16, 0))
+        qr_frame = ttk.Frame(self.tab_receive, padding=(10, 0, 10, 0))
         qr_frame.pack(fill="x")
 
         local_box = ttk.Frame(qr_frame, style="Card.TFrame", padding=12)
@@ -396,8 +452,8 @@ class PhotodropApp(tk.Tk):
         self.firewall_label.pack(pady=(8, 0))
 
         # --- Папка назначения ---------------------------------------
-        self.folder_frame = ttk.LabelFrame(self, text="", padding=12)
-        self.folder_frame.pack(fill="x", padx=16, pady=(12, 0))
+        self.folder_frame = ttk.LabelFrame(self.tab_receive, text="", padding=12)
+        self.folder_frame.pack(fill="x", padx=10, pady=(12, 0))
         row = ttk.Frame(self.folder_frame, style="Card.TFrame")
         row.pack(fill="x")
         # Выпадающий список: текущая папка и несколько недавних.
@@ -412,8 +468,8 @@ class PhotodropApp(tk.Tk):
         self.change_folder_button.pack(side="right")
 
         # --- Очередь -------------------------------------------------
-        self.queue_frame = ttk.LabelFrame(self, text="", padding=12)
-        self.queue_frame.pack(fill="both", expand=True, padx=16, pady=10)
+        self.queue_frame = ttk.LabelFrame(self.tab_receive, text="", padding=12)
+        self.queue_frame.pack(fill="both", expand=True, padx=10, pady=10)
 
         body = ttk.Frame(self.queue_frame, style="Card.TFrame")
         body.pack(fill="both", expand=True)
@@ -471,12 +527,43 @@ class PhotodropApp(tk.Tk):
         self.heic_hint.pack(side="left", padx=(10, 0))
 
         self.bottom_hint = ttk.Label(
-            self,
+            self.tab_receive,
             text="",
             style="Muted.TLabel",
-            padding=(16, 0, 16, 12),
+            padding=(10, 0, 10, 12),
         )
         self.bottom_hint.pack(fill="x")
+
+        # --- Вкладка «На телефон» ------------------------------------
+        self._build_send_tab()
+
+        # Показываем первую вкладку.
+        self._select_tab("tab_receive")
+
+    def _select_tab(self, key: str):
+        """Переключает вкладку."""
+        if key not in self.tab_pages:
+            return
+        for name, page in self.tab_pages.items():
+            if name == key:
+                page.pack(fill="both", expand=True)
+            else:
+                page.pack_forget()
+        self.current_tab = key
+        self._refresh_tab_labels()
+        if key == "tab_send":
+            # Вкладка только что показана — переподписываем зоны
+            # перетаскивания на её настоящих окнах.
+            self._register_drop_targets()
+
+    def _refresh_tab_labels(self):
+        """Подсвечивает выбранную вкладку синим."""
+        for key, label in self.tab_labels.items():
+            active = key == self.current_tab
+            label.configure(
+                fg=ACCENT if active else MUTED,
+                font=("Segoe UI", 10, "bold") if active else ("Segoe UI", 10),
+            )
 
     # ------------------------------------------------------------------
     # Язык интерфейса
@@ -509,9 +596,39 @@ class PhotodropApp(tk.Tk):
         self.save_all_button.configure(text=i18n.gui("btn_save_all", lang))
         self.reject_all_button.configure(text=i18n.gui("btn_reject_all", lang))
         self.bottom_hint.configure(text=i18n.gui("bottom_hint", lang))
+        self._apply_send_language()
         self._update_vpn_label()
         self._refresh_qr()
         self._apply_about_language()
+
+    def _apply_send_language(self):
+        """Переводит вкладку «На телефон»."""
+        lang = self.language
+        self.tab_labels["tab_receive"].configure(text=i18n.gui("tab_receive", lang))
+        self.tab_labels["tab_send"].configure(text=i18n.gui("tab_send", lang))
+        self.send_frame.configure(text=i18n.gui("send_frame", lang))
+        self.send_queue_frame.configure(text=i18n.gui("send_queue_frame", lang))
+        self.add_files_button.configure(text=i18n.gui("btn_add_files", lang))
+        self.choose_folder_button.configure(text=i18n.gui("btn_choose_folder", lang))
+        self.send_folder_button.configure(text=i18n.gui("btn_send_folder", lang))
+        self.send_text_label.configure(text=i18n.gui("send_text_label", lang))
+        self.send_text_button.configure(text=i18n.gui("btn_send_text_pc", lang))
+        self.send_clipboard_button.configure(
+            text=i18n.gui("btn_send_clipboard", lang)
+        )
+        self.remove_button.configure(text=i18n.gui("btn_remove", lang))
+        self.clear_sent_button.configure(text=i18n.gui("btn_clear_sent", lang))
+        self.send_hint_label.configure(text=i18n.gui("send_hint", lang))
+        self.send_tree.heading("name", text=i18n.gui("col_name", lang))
+        self.send_tree.heading("size", text=i18n.gui("col_size", lang))
+        self.send_tree.heading("state", text=i18n.gui("col_state", lang))
+        self.drop_hint.configure(
+            text=i18n.gui(
+                "send_drop_hint" if HAS_DND else "send_drop_hint_no_dnd", lang
+            )
+        )
+        self._refresh_source_label()
+        self._refresh_send_tree()
 
     def _on_language_selected(self, _event=None):
         """Пользователь выбрал язык в списке."""
@@ -801,6 +918,7 @@ class PhotodropApp(tk.Tk):
         self.settings["last_folder"] = str(self.target_dir)
         self.settings["recent_folders"] = list(self.recent_folders)
         self.settings["heic_to_jpg"] = self.convert_heic
+        self.settings["send_folder"] = self.send_folder
         self.settings["lang"] = self.language
         try:
             save_settings(self.settings)
@@ -909,6 +1027,10 @@ class PhotodropApp(tk.Tk):
                     # cloudflared напугал предупреждением.
                     if self.tunnel_status_key == "tunnel_error" and self.app.tunnel_ready:
                         self._set_tunnel_status("tunnel_working", "#1a7f37")
+                elif kind == "outbox_sent":
+                    # Тефон скачал файл — копия уже удалена.
+                    self._refresh_send_tree()
+                    self._set_status("status_file_taken", "#1a7f37")
         except queue.Empty:
             pass
 
@@ -1250,6 +1372,298 @@ class PhotodropApp(tk.Tk):
             except tk.TclError:
                 pass
         self._refresh_tree()
+
+    # ------------------------------------------------------------------
+    # Отправка на телефон
+    # ------------------------------------------------------------------
+    def _build_send_tab(self):
+        """Вкладка «На телефон»: файлы, папка-источник, текст и буфер."""
+        frame = self.tab_send
+
+        # --- Что отправить --------------------------------------------
+        self.send_frame = ttk.LabelFrame(frame, text="", padding=12)
+        self.send_frame.pack(fill="x")
+
+        # Зона перетаскивания. Рамка становится синей, когда файл
+        # заносят над окном.
+        self.drop_zone = tk.Frame(
+            self.send_frame, bg=CARD, height=64, highlightthickness=2,
+            highlightbackground=BORDER, highlightcolor=ACCENT,
+        )
+        self.drop_zone.pack(fill="x", pady=(0, 10))
+        self.drop_hint = tk.Label(
+            self.drop_zone, text="", bg=CARD, fg=MUTED, font=("Segoe UI", 10),
+        )
+        self.drop_hint.place(relx=0.5, rely=0.5, anchor="center")
+
+        if HAS_DND:
+            self._register_drop_targets()
+
+        buttons = ttk.Frame(self.send_frame, style="Card.TFrame")
+        buttons.pack(fill="x")
+        self.add_files_button = ttk.Button(buttons, text="", command=self._add_files)
+        self.add_files_button.pack(side="left")
+        self.choose_folder_button = ttk.Button(
+            buttons, text="", command=self._choose_source_folder
+        )
+        self.choose_folder_button.pack(side="left", padx=(8, 0))
+
+        # Папка-источник: её содержимое уходит на телефон по кнопке.
+        source = ttk.Frame(self.send_frame, style="Card.TFrame")
+        source.pack(fill="x", pady=(10, 0))
+        self.source_label = ttk.Label(
+            source, text="", style="CardMuted.TLabel", anchor="w"
+        )
+        self.source_label.pack(side="left", fill="x", expand=True)
+        self.send_folder_button = ttk.Button(source, text="", command=self._send_folder)
+        self.send_folder_button.pack(side="right", padx=(8, 0))
+
+        # Текст или ссылка.
+        self.send_text_label = ttk.Label(
+            self.send_frame, text="", style="Card.TLabel"
+        )
+        self.send_text_label.pack(anchor="w", pady=(10, 0))
+        self.send_text_box = tk.Text(
+            self.send_frame, height=3, font=("Segoe UI", 10), wrap="word",
+            bg=CARD, fg=TEXT, relief="flat", highlightthickness=1,
+            highlightbackground=BORDER, highlightcolor=ACCENT, padx=8, pady=6,
+        )
+        self.send_text_box.pack(fill="x", pady=(4, 0))
+
+        text_buttons = ttk.Frame(self.send_frame, style="Card.TFrame")
+        text_buttons.pack(fill="x", pady=(8, 0))
+        self.send_text_button = ttk.Button(
+            text_buttons, text="", command=self._send_text
+        )
+        self.send_text_button.pack(side="left")
+        self.send_clipboard_button = ttk.Button(
+            text_buttons, text="", command=self._send_clipboard
+        )
+        self.send_clipboard_button.pack(side="left", padx=(8, 0))
+
+        # --- Что уже отправлено ---------------------------------------
+        self.send_queue_frame = ttk.LabelFrame(frame, text="", padding=12)
+        self.send_queue_frame.pack(fill="both", expand=True, pady=(10, 0))
+
+        body = ttk.Frame(self.send_queue_frame, style="Card.TFrame")
+        body.pack(fill="both", expand=True)
+        self.send_tree = ttk.Treeview(
+            body, columns=("name", "size", "state"), show="headings", height=7
+        )
+        self.send_tree.heading("name", text="")
+        self.send_tree.heading("size", text="")
+        self.send_tree.heading("state", text="")
+        self.send_tree.column("name", width=330, anchor="w")
+        self.send_tree.column("size", width=70, anchor="e")
+        self.send_tree.column("state", width=90, anchor="e")
+        scroll = ttk.Scrollbar(body, orient="vertical", command=self.send_tree.yview)
+        self.send_tree.configure(yscrollcommand=scroll.set)
+        self.send_tree.pack(side="left", fill="both", expand=True)
+        scroll.pack(side="right", fill="y")
+
+        send_buttons = ttk.Frame(self.send_queue_frame, style="Card.TFrame")
+        send_buttons.pack(fill="x", pady=(10, 0))
+        self.remove_button = ttk.Button(
+            send_buttons, text="", command=self._remove_sent
+        )
+        self.remove_button.pack(side="left")
+        self.clear_sent_button = ttk.Button(
+            send_buttons, text="", command=self._clear_sent
+        )
+        self.clear_sent_button.pack(side="right")
+
+        self.send_hint_label = ttk.Label(
+            self.send_queue_frame, text="", style="CardMuted.TLabel",
+            wraplength=560, justify="left",
+        )
+        self.send_hint_label.pack(anchor="w", pady=(8, 0))
+
+    # ------------------------------------------------------------------
+    # Перетаскивание файлов
+    # ------------------------------------------------------------------
+    def _register_drop_targets(self):
+        """Регистрирует зоны для перетаскивания файлов.
+
+        tkdnd работает с настоящими окнами Windows, а у ещё не
+        показанного виджета такого окна нет — регистрация молча
+        ничего не делает. Поэтому зоны подписываются после появления
+        окна, а при каждом переходе на вкладку регистрация повторяется.
+        """
+        if not HAS_DND:
+            return
+        for widget in (self.drop_zone, self.drop_hint, self.tab_send):
+            try:
+                widget.drop_target_register(DND_FILES)
+                widget.dnd_bind("<<Drop>>", self._on_drop)
+                widget.dnd_bind("<<DropEnter>>", self._on_drop_enter)
+                widget.dnd_bind("<<DropLeave>>", self._on_drop_leave)
+            except (AttributeError, tk.TclError):
+                pass
+
+    def _on_drop_enter(self, _event=None):
+        """Файл заносят над окном — подсвечиваем зону."""
+        try:
+            self.drop_zone.configure(highlightbackground=ACCENT)
+        except tk.TclError:
+            pass
+        # tkdnd ждёт ответа, что с файлом можно делать.
+        return "copy"
+
+    def _on_drop_leave(self, _event=None):
+        try:
+            self.drop_zone.configure(highlightbackground=BORDER)
+        except tk.TclError:
+            pass
+
+    def _on_drop(self, event):
+        """Файл или папка брошены в окно.
+
+        tkdnd отдаёт список элементов; внутри элемента может быть
+        несколько путей — так выглядит перетаскивание сразу нескольких
+        файлов. Разбирать элемент на части нужно осторожно: в пути
+        есть обратные слэши, а для Tcl это знаки экранирования.
+        """
+        try:
+            parts = self.tk.splitlist(event.data)
+        except tk.TclError:
+            parts = [event.data]
+        files: list[Path] = []
+        for part in parts:
+            raw = str(part).strip()
+            candidate = Path(raw.strip("{}"))
+            values = [part]
+            if not (candidate.is_file() or candidate.is_dir()):
+                # Похоже, в элементе несколько путей — разбираем список.
+                try:
+                    values = self.tk.splitlist(raw)
+                except tk.TclError:
+                    values = [part]
+            for value in values:
+                path = Path(str(value).strip().strip("{}"))
+                if path.is_dir():
+                    files.extend(outbox_mod.collect_folder(path))
+                elif path.is_file():
+                    files.append(path)
+        self._on_drop_leave()
+        self._send_paths(files)
+        return "copy"
+
+    # ------------------------------------------------------------------
+    # Отправка
+    # ------------------------------------------------------------------
+    def _send_paths(self, paths):
+        """Кладёт файлы в очередь отправки."""
+        files = [Path(p) for p in paths if p and Path(p).is_file()]
+        if not files:
+            self._set_status("status_nothing_to_send")
+            return
+        added, errors = self.outbox.add_files(files)
+        self._refresh_send_tree()
+        if added:
+            self._set_status("status_sent_to_phone", "#1a7f37")
+        for path, code in errors:
+            if code == "too_large":
+                self._set_status("send_too_large", "#b91c1c", name=path.name)
+
+    def _add_files(self):
+        """Выбор файлов для отправки на телефон."""
+        paths = filedialog.askopenfilenames(
+            title=i18n.gui("dialog_send_files_title", self.language), parent=self
+        )
+        if paths:
+            self._send_paths(paths)
+
+    def _choose_source_folder(self):
+        """Выбор папки-источника."""
+        folder = filedialog.askdirectory(
+            title=i18n.gui("dialog_send_folder_title", self.language), parent=self
+        )
+        if not folder:
+            return
+        self.send_folder = folder
+        self._save_settings()
+        self._refresh_source_label()
+
+    def _send_folder(self):
+        """Отправляет всё, что лежит в папке-источнике."""
+        if not self.send_folder:
+            self._set_status("status_nothing_to_send")
+            return
+        files = outbox_mod.collect_folder(Path(self.send_folder))
+        if not files:
+            self._set_status("send_folder_empty")
+            return
+        self._send_paths(files)
+        self._set_status("status_folder_sent", "#1a7f37", count=len(files))
+
+    def _send_text(self):
+        """Отправляет набранный текст."""
+        value = self.send_text_box.get("1.0", "end").strip()
+        if not value:
+            self._set_status("send_text_empty")
+            return
+        try:
+            self.outbox.add_text(value)
+        except ValueError:
+            self._set_status("send_too_large", "#b91c1c", name="")
+            return
+        self.send_text_box.delete("1.0", "end")
+        self._refresh_send_tree()
+        self._set_status("status_sent_to_phone", "#1a7f37")
+
+    def _send_clipboard(self):
+        """Отправляет текст из буфера обмена компьютера."""
+        try:
+            text = clipboard.read_text()
+        except Exception:  # noqa: BLE001 — буфер может быть недоступен
+            text = ""
+        if not text or not text.strip():
+            self._set_status("status_clipboard_empty")
+            return
+        try:
+            self.outbox.add_text(text)
+        except ValueError:
+            self._set_status("send_too_large", "#b91c1c", name="")
+            return
+        self._refresh_send_tree()
+        self._set_status("status_sent_to_phone", "#1a7f37")
+
+    def _remove_sent(self):
+        """Убирает выбранные элементы из отправки."""
+        for file_id in self.send_tree.selection():
+            self.outbox.remove(file_id)
+        self._refresh_send_tree()
+
+    def _clear_sent(self):
+        """Убирает всё, что телефон уже скачал."""
+        self.outbox.clear_history()
+        self._refresh_send_tree()
+
+    def _refresh_send_tree(self):
+        """Обновляет список отправленного."""
+        for row in self.send_tree.get_children():
+            self.send_tree.delete(row)
+        lang = self.language
+        for item in self.outbox.all_items():
+            if item.is_text:
+                first = next((line for line in item.text.splitlines() if line.strip()), "")
+                name = (first.strip() or item.name)[:60]
+            else:
+                name = item.name
+            state = "state_sent" if item.state == "sent" else "state_ready"
+            self.send_tree.insert(
+                "", "end", iid=item.file_id,
+                values=(name, self._human_size(item.size), i18n.gui(state, lang)),
+            )
+
+    def _refresh_source_label(self):
+        """Показывает выбранную папку-источник."""
+        lang = self.language
+        if self.send_folder:
+            text = f"{i18n.gui('send_source_label', lang)}: {self.send_folder}"
+        else:
+            text = i18n.gui("send_source_none", lang)
+        self.source_label.configure(text=text)
 
     # ------------------------------------------------------------------
     # Доступ из интернета

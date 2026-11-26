@@ -39,6 +39,10 @@ TUNNEL_LOG_MAX_BYTES = 256 * 1024
 # Куда складываем принятые фото.
 DOWNLOADS_DIR = Path.home() / "Downloads"
 
+# Служебный каталог для отправки файлов на телефон: там лежат копии
+# отправляемого, оригиналы на диске остаются нетронутыми.
+OUTBOX_DIR = APPDATA_DIR / "outbox"
+
 # Папка назначения фиксированная: «Загрузки\Photodrop».
 DEFAULT_FOLDER_NAME = "Photodrop"
 
@@ -108,6 +112,7 @@ def default_settings() -> dict:
         "lang": DEFAULT_LANGUAGE,
         "about_text": "",
         "heic_to_jpg": True,
+        "send_folder": "",
     }
 
 

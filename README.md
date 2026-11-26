@@ -29,6 +29,15 @@ Needs Python 3.11+ and four packages: `qrcode`, `pillow`, `pillow-heif` and
 `pillow-heif` is only needed for HEIC photos — without it everything else
 works, HEIC files are just saved as they are.
 
+For dragging files into the window, install `tkinterdnd2`:
+
+```powershell
+py -m pip install tkinterdnd2
+```
+
+It is optional: without it the program still works, files are chosen with
+the “Add files…” button instead of being dragged in.
+
 A ready-to-run Windows build is attached to the
 [Releases](../../releases) page: `Photodrop.exe` — a single file,
 no console window, no installation.
@@ -102,6 +111,36 @@ The target folder is no longer fixed. **“Change…”** opens a folder picker,
 and the dropdown next to it keeps the last few folders you used, so a
 project folder on the desktop is two clicks away. The choice is remembered
 between runs; `Downloads\Photodrop` stays the default.
+
+## Sending from the computer to the phone
+
+The program window has two tabs: **“Receive”** (what it always did) and
+**“To phone”** — the reverse direction. The phone page is served by the
+computer itself, so files travel back over the very same route: the local
+network or the external tunnel.
+
+![Sending to the phone](docs/screenshot_send.png)
+
+On the “To phone” tab you can:
+
+* **Drag files** from Explorer into the window — or press “Add files…”. A
+  folder can be dropped too: its contents go to the phone.
+* **Use a source folder.** “Choose folder…” remembers a working folder and
+  “Send everything from the folder” sends it in one click. The folder is
+  remembered between runs.
+* **Send text or a link** — typed into the box, or with one click from the
+  **clipboard**: copy a password on the computer and send it to the phone.
+
+On the phone a **“From the computer”** card appears. Every file gets a
+**“Download”** button (a normal save into Files or Downloads) and a
+**“Share”** button that sends the file straight into a messenger. The
+share button only appears where the browser can hand over files (usually
+Android with the external tunnel, that is, over https).
+
+**Your originals are safe.** Files are copied into the program's service
+folder, and the copy is deleted once the phone has downloaded it. The file
+on your disk stays intact. The “Share” button keeps the copy — in case you
+cancel sending it to a messenger.
 
 ## The interface
 
@@ -302,7 +341,8 @@ want to see the network name and show it to the client.
 * Files are not re-encoded: EXIF and orientation stay as they are.
   HEIC from an iPhone is saved as `.heic` (Windows 11 Photos opens it).
 * Settings live in `%APPDATA%\Photodrop\settings.json`, unconfirmed shots
-  in `%APPDATA%\Photodrop\pending\`, the tunnel log in
+  in `%APPDATA%\Photodrop\pending\`, copies waiting to be sent to the phone
+  in `%APPDATA%\Photodrop\outbox\`, the tunnel log in
   `%APPDATA%\Photodrop\tunnel.log`.
 
 ## Tests
@@ -328,6 +368,13 @@ Check of the language switcher and the “About” window on a real window:
 
 ```powershell
 py tools\test_gui_lang_about.py
+```
+
+Live check of the “To phone” tab: adds a file, sends text and clipboard
+content, downloads it the way the phone does and checks the cleanup:
+
+```powershell
+py tools\test_gui_send.py
 ```
 
 Sending a file to a public link — this is how the internet mode is
@@ -376,6 +423,7 @@ drive: the settings, the target folder and the log live in
 | `webui.py` | The page the phone opens |
 | `i18n.py` | Translations: Russian, English, Chinese |
 | `storage.py` | Receiving files, atomic write, previews |
+| `outbox.py` | Sending to the phone: copies of files, texts, cleanup |
 | `clipboard.py` | The Windows clipboard: text, picture, file |
 | `heic.py` | HEIC decoding and conversion to JPEG |
 | `netguard.py` | Token, subnets, attempt limits, port choice |
@@ -389,6 +437,7 @@ drive: the settings, the target folder and the log live in
 | `tools/smoke_gui.py` | End-to-end check with a real window |
 | `tools/test_gui_lang_about.py` | Check of the language and the “About” window |
 | `tools/test_gui_new_features.py` | Live check of text, HEIC, clipboard and the folder picker |
+| `tools/test_gui_send.py` | Live check of the “To phone” tab and the download cleanup |
 | `tools/check_js.py` | Check of the page script via node --check |
 | `tools/upload_via_url.py` | Sending a file to a public link |
 | `tools/fake_vpn.py` | A fake VPN client process for testing |

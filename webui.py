@@ -87,6 +87,15 @@ INDEX_HTML = """<!DOCTYPE html>
   .empty { color: #6f7889; font-size: 13px; padding: 4px 2px; }
   .counter { font-size: 12px; color: #8d97ab; }
   .pct { font-size: 12px; color: #4da3ff; min-width: 38px; text-align: right; }
+  a.dl {
+    display: inline-block; padding: 9px 12px; font-size: 13px; font-weight: 600;
+    background: #4da3ff; color: #0d1117; border-radius: 12px; text-decoration: none;
+  }
+  pre.pctext {
+    margin: 0; white-space: pre-wrap; word-break: break-word;
+    background: #141922; border: 1px solid #232a38; border-radius: 10px;
+    padding: 10px 12px; font-size: 13px; font-family: inherit; color: #eef1f6;
+  }
   .toprow { display: flex; align-items: center; gap: 10px; }
   .langs { margin-left: auto; display: flex; gap: 6px; }
   button.lang {
@@ -135,6 +144,18 @@ INDEX_HTML = """<!DOCTYPE html>
     <textarea id="textInput" rows="3" data-i18n-placeholder="text_placeholder"
               placeholder="Вставьте текст, пароль или ссылку"></textarea>
     <button id="btnSendText" data-i18n="btn_send_text">Отправить текст</button>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="frompc_title">С компьютера</h2>
+    <div class="row" style="display:none;" id="pcTextWrap">
+      <pre class="pctext" id="pcText"></pre>
+    </div>
+    <ul id="pcList"><li class="empty">Пока пусто</li></ul>
+    <div class="row" style="display:none;" id="pcActions">
+      <button id="btnCopyPcText" class="ghost" data-i18n="frompc_copy_text">Копировать текст</button>
+      <button id="btnDownloadAll" data-i18n="frompc_download_all">Скачать всё</button>
+    </div>
   </div>
 
   <div class="card">
@@ -422,6 +443,126 @@ async function sendText() {
   el('btnSendText').disabled = false;
 }
 
+/* ---------------- Файлы с компьютера ---------------- */
+
+let pcItems = [];
+// Подпись текущего списка: пока она не изменилась, разметку не трогаем.
+// Иначе список перерисовывался бы каждые три секунды, и кнопка
+// «Скачать» уезжала бы из-под пальца.
+let outboxSignature = '';
+
+// Умеет ли браузер отдать файл в мессенджер (Web Share API).
+function canShareFiles() {
+  try {
+    if (!navigator.canShare) return false;
+    const probe = new File([new Blob([''])], 'probe.txt', { type: 'text/plain' });
+    return navigator.canShare({ files: [probe] });
+  } catch (err) {
+    return false;
+  }
+}
+
+async function loadOutbox() {
+  try {
+    const response = await fetch('/api/outbox?t=' + TOKEN);
+    if (!response.ok) return;
+    const data = await response.json();
+    renderOutbox(data.items || []);
+  } catch (err) {
+    // Связи нет: показываем то, что уже на экране.
+  }
+}
+
+function renderOutbox(items) {
+  pcItems = items;
+  const signature = items.map(item => item.id + ':' + item.state).join('|');
+  if (signature === outboxSignature) return;
+  outboxSignature = signature;
+
+  const list = el('pcList');
+  const files = items.filter(item => item.kind !== 'text');
+  const texts = items.filter(item => item.kind === 'text');
+
+  if (!items.length) {
+    list.innerHTML = '<li class="empty">' + escapeHtml(t('frompc_empty')) + '</li>';
+  } else {
+    list.innerHTML = files.map(item => {
+      const name = escapeHtml(item.name);
+      const share = canShareFiles()
+        ? '<button class="ghost small" data-share="' + item.id + '">' +
+          escapeHtml(t('frompc_share')) + '</button>'
+        : '';
+      return '<li>' +
+        '<span class="name">' + name + '</span>' +
+        '<span class="state">' + humanSize(item.size) + '</span>' +
+        '<a class="dl" href="/dl/' + item.id + '?t=' + TOKEN + '" download="' +
+          escapeHtml(item.name) + '">' + escapeHtml(t('frompc_download')) + '</a>' +
+        share +
+      '</li>';
+    }).join('');
+  }
+
+  const wrap = el('pcTextWrap');
+  const actions = el('pcActions');
+  if (texts.length) {
+    wrap.style.display = 'flex';
+    actions.style.display = 'flex';
+    el('pcText').textContent = texts.map(item => item.text || '').join('\\n\\n');
+  } else {
+    wrap.style.display = 'none';
+    actions.style.display = files.length ? 'flex' : 'none';
+  }
+}
+
+async function shareItem(id) {
+  const item = pcItems.find(entry => entry.id === id);
+  if (!item) return;
+  try {
+    const response = await fetch('/share/' + id + '?t=' + TOKEN);
+    if (!response.ok) throw new Error('failed');
+    const blob = await response.blob();
+    const file = new File([blob], item.name, { type: blob.type || 'application/octet-stream' });
+    if (!navigator.canShare || !navigator.canShare({ files: [file] })) {
+      el('liveText').textContent = t('frompc_share_failed');
+      return;
+    }
+    await navigator.share({ files: [file], title: item.name });
+  } catch (err) {
+    // Пользователь отменил отправку — молча выходим.
+  }
+}
+
+async function downloadAll() {
+  const files = pcItems.filter(item => item.kind !== 'text');
+  for (const item of files) {
+    const link = document.createElement('a');
+    link.href = '/dl/' + item.id + '?t=' + TOKEN;
+    link.download = item.name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    await new Promise(resolve => setTimeout(resolve, 400));
+  }
+}
+
+async function copyPcText() {
+  const value = el('pcText').textContent || '';
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    el('liveText').textContent = t('frompc_copy_done');
+  } catch (err) {
+    // В обычном HTTP буфер обмена недоступен: выделяем текст руками.
+    const box = el('pcText');
+    const range = document.createRange();
+    range.selectNodeContents(box);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    el('liveText').textContent = t('frompc_copy_failed');
+  }
+}
+
 function waitForDecision(fileId) {
   const timer = setInterval(async () => {
     try {
@@ -487,6 +628,15 @@ el('fileFiles').addEventListener('change', ev => {
 
 el('btnSend').addEventListener('click', sendAll);
 el('btnSendText').addEventListener('click', sendText);
+el('btnCopyPcText').addEventListener('click', copyPcText);
+el('btnDownloadAll').addEventListener('click', downloadAll);
+
+// Кнопка «Поделиться» появляется в списке динамически — ловим клик
+// на самом списке.
+el('pcList').addEventListener('click', event => {
+  const target = event.target.closest('[data-share]');
+  if (target) shareItem(target.getAttribute('data-share'));
+});
 el('btnClear').addEventListener('click', () => {
   picked.forEach(item => URL.revokeObjectURL(item.url));
   picked = [];
@@ -510,10 +660,12 @@ document.querySelectorAll('.lang').forEach(button => {
 
 setInterval(heartbeat, 5000);
 setInterval(renderSent, 3000);
+setInterval(loadOutbox, 3000);
 applyLanguage();
 heartbeat();
 renderPicked();
 renderSent();
+loadOutbox();
 </script>
 </body>
 </html>

@@ -14,7 +14,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 import netguard
 import webui
@@ -79,6 +79,16 @@ def parse_multipart(body: bytes, content_type: str) -> list[dict]:
             "data": data,
         })
     return fields
+
+
+def _content_disposition(name: str) -> str:
+    """Заголовок имени файла.
+
+    Кириллическое имя браузер поймёт только в кодировке UTF-8 (RFC 5987),
+    поэтому рядом кладём и ASCII-вариант для старых клиентов.
+    """
+    ascii_name = name.encode("ascii", "replace").decode("ascii").replace('"', "_")
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -199,6 +209,22 @@ class _Handler(BaseHTTPRequestHandler):
             })
             return
 
+        if path == "/api/outbox":
+            # Что компьютер хочет отдать телефону.
+            if self.app.outbox is None:
+                self._send_json(200, {"items": []})
+                return
+            items = [item.to_dict() for item in self.app.outbox.items()]
+            self._send_json(200, {"items": items})
+            return
+
+        if path.startswith("/dl/") or path.startswith("/share/"):
+            # /dl — обычное скачивание, копия удаляется после отдачи;
+            # /share — отдача для «Поделиться»: копия остаётся, потому
+            # что пользователь может отменить отправку в мессенджер.
+            self._handle_download(path, delete_after=path.startswith("/dl/"))
+            return
+
         self._send_json(404, {"error": "not_found"})
 
     # ------------------------------------------------------------------
@@ -252,6 +278,55 @@ class _Handler(BaseHTTPRequestHandler):
 
         self.app.notify("new_file", item)
         self._send_json(200, {"id": item.file_id, "status": "pending"})
+
+    def _handle_download(self, path: str, delete_after: bool):
+        """Отдаёт файл телефону.
+
+        Отдаём только то, что реально лежит в outbox: путь из запроса
+        не используется, иначе по ссылке можно было бы вытащить любой
+        файл с диска.
+        """
+        file_id = path.split("/", 2)[-1]
+        if self.app.outbox is None:
+            self._send_json(404, {"error": "not_found"})
+            return
+        item = self.app.outbox.get(file_id)
+        if item is None or item.is_text or item.state != "ready" or item.path is None:
+            self._send_json(404, {"error": "not_found"})
+            return
+
+        source = Path(item.path)
+        if not source.is_file():
+            self._send_json(404, {"error": "not_found"})
+            return
+
+        size = source.stat().st_size
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(size))
+        self.send_header("Content-Disposition", _content_disposition(item.name))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
+        sent = 0
+        try:
+            with source.open("rb") as fh:
+                while True:
+                    chunk = fh.read(64 * 1024)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    sent += len(chunk)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # Тефон отвалился посреди загрузки — копию не удаляем.
+            return
+        if sent < size:
+            # Файл не дочитан: считать его отправленным нельзя.
+            return
+
+        if delete_after:
+            self.app.outbox.mark_sent(item.file_id)
+            self.app.notify("outbox_sent", item)
 
     def _handle_upload(self, body: bytes):
         try:
@@ -319,11 +394,12 @@ class PhotodropServer:
     """Сервер приёма фото: принимает файлы, хранит решения, шлёт события."""
 
     def __init__(self, storage, token_manager, limiter, allow_internet: bool = False,
-                 on_event=None):
+                 on_event=None, outbox=None):
         self.storage = storage
         self.token_manager = token_manager
         self.limiter = limiter
         self.allow_internet = allow_internet
+        self.outbox = outbox
         self.tunnel_active = False
         self.tunnel_url = ""
         self.tunnel_ready = False

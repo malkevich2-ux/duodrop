@@ -116,7 +116,9 @@ GUI = {
         "about_desc": (
             "Программа принимает фото и любые файлы с телефона: по локальной "
             "сети или из интернета. Файл попадает в папку только после "
-            "подтверждения на компьютере."
+            "подтверждения на компьютере. Вкладка «На телефон» работает "
+            "в обратную сторону: файлы, текст и ссылки уходят с компьютера "
+            "на телефон."
         ),
         "about_donate_title": "Поддержать разработку",
         "about_donate_hint": (
@@ -135,6 +137,40 @@ GUI = {
         "about_copy": "Скопировать текст",
         "about_copied": "Текст скопирован",
         "about_close": "Закрыть",
+        "tab_receive": "Приём",
+        "tab_send": "На телефон",
+        "send_frame": "Отправить на телефон",
+        "send_drop_hint": "Перетащите файлы сюда",
+        "send_drop_hint_no_dnd": "Перетаскивание недоступно — выберите файлы кнопкой",
+        "btn_add_files": "Добавить файлы…",
+        "btn_choose_folder": "Выбрать папку…",
+        "btn_send_folder": "Отправить всё из папки",
+        "send_source_none": "папка не выбрана",
+        "send_source_label": "Папка-источник",
+        "dialog_send_files_title": "Файлы для отправки на телефон",
+        "dialog_send_folder_title": "Папка-источник для отправки на телефон",
+        "status_file_taken": "Файл скачан на телефон",
+        "send_text_label": "Текст или ссылка",
+        "btn_send_text_pc": "Отправить текст",
+        "btn_send_clipboard": "Из буфера обмена",
+        "send_queue_frame": "Отправка на телефон",
+        "col_name": "Имя",
+        "col_state": "Состояние",
+        "state_ready": "ждёт",
+        "state_sent": "скачан",
+        "btn_remove": "Убрать",
+        "btn_clear_sent": "Очистить отправленное",
+        "send_hint": (
+            "Файлы копируются в служебную папку программы. После скачивания "
+            "копия удаляется — оригинал остаётся на месте."
+        ),
+        "status_sent_to_phone": "Отправлено на телефон",
+        "status_folder_sent": "Из папки отправлено: {count}",
+        "status_clipboard_empty": "В буфере обмена нет текста",
+        "status_nothing_to_send": "Нечего отправлять",
+        "send_too_large": "Файл слишком большой: {name}",
+        "send_folder_empty": "В папке нет файлов",
+        "send_text_empty": "Введите текст",
         "size_b": "Б",
         "size_kb": "КБ",
         "size_mb": "МБ",
@@ -222,7 +258,9 @@ GUI = {
         "about_desc": (
             "The program receives photos and any files from your phone: over "
             "the local network or from the internet. A file lands in the "
-            "folder only after you confirm it on the computer."
+            "folder only after you confirm it on the computer. The “To "
+            "phone” tab works the other way round: files, text and links "
+            "go from the computer to the phone."
         ),
         "about_donate_title": "Support development",
         "about_donate_hint": (
@@ -241,6 +279,40 @@ GUI = {
         "about_copy": "Copy text",
         "about_copied": "Text copied",
         "about_close": "Close",
+        "tab_receive": "Receive",
+        "tab_send": "To phone",
+        "send_frame": "Send to phone",
+        "send_drop_hint": "Drag files here",
+        "send_drop_hint_no_dnd": "Drag and drop is unavailable — pick files with the button",
+        "btn_add_files": "Add files…",
+        "btn_choose_folder": "Choose folder…",
+        "btn_send_folder": "Send everything from the folder",
+        "send_source_none": "no folder chosen",
+        "send_source_label": "Source folder",
+        "dialog_send_files_title": "Files to send to the phone",
+        "dialog_send_folder_title": "Source folder to send to the phone",
+        "status_file_taken": "The file was downloaded on the phone",
+        "send_text_label": "Text or a link",
+        "btn_send_text_pc": "Send text",
+        "btn_send_clipboard": "From clipboard",
+        "send_queue_frame": "Sending to the phone",
+        "col_name": "Name",
+        "col_state": "State",
+        "state_ready": "waiting",
+        "state_sent": "downloaded",
+        "btn_remove": "Remove",
+        "btn_clear_sent": "Clear sent",
+        "send_hint": (
+            "Files are copied into the program's service folder. The copy is "
+            "deleted after the download — the original stays where it is."
+        ),
+        "status_sent_to_phone": "Sent to the phone",
+        "status_folder_sent": "Sent from the folder: {count}",
+        "status_clipboard_empty": "The clipboard has no text",
+        "status_nothing_to_send": "Nothing to send",
+        "send_too_large": "File is too large: {name}",
+        "send_folder_empty": "The folder has no files",
+        "send_text_empty": "Enter some text",
         "size_b": "B",
         "size_kb": "KB",
         "size_mb": "MB",
@@ -328,6 +400,7 @@ GUI = {
         "about_desc": (
             "程序从手机接收照片和任意文件：可以通过局域网，也可以从互联网。"
             "只有在电脑上确认后，文件才会进入文件夹。"
+            "“发送到手机”标签页则相反：文件、文字和链接从电脑发送到手机。"
         ),
         "about_donate_title": "支持开发",
         "about_donate_hint": (
@@ -345,6 +418,40 @@ GUI = {
         "about_copy": "复制文字",
         "about_copied": "文字已复制",
         "about_close": "关闭",
+        "tab_receive": "接收",
+        "tab_send": "发送到手机",
+        "send_frame": "发送到手机",
+        "send_drop_hint": "把文件拖到这里",
+        "send_drop_hint_no_dnd": "拖放不可用 — 请用按钮选择文件",
+        "btn_add_files": "添加文件…",
+        "btn_choose_folder": "选择文件夹…",
+        "btn_send_folder": "发送文件夹内全部文件",
+        "send_source_none": "未选择文件夹",
+        "send_source_label": "源文件夹",
+        "dialog_send_files_title": "要发送到手机的文件",
+        "dialog_send_folder_title": "要发送到手机的源文件夹",
+        "status_file_taken": "文件已在手机上下载",
+        "send_text_label": "文本或链接",
+        "btn_send_text_pc": "发送文本",
+        "btn_send_clipboard": "从剪贴板获取",
+        "send_queue_frame": "发送到手机",
+        "col_name": "名称",
+        "col_state": "状态",
+        "state_ready": "等待中",
+        "state_sent": "已下载",
+        "btn_remove": "移除",
+        "btn_clear_sent": "清空已发送",
+        "send_hint": (
+            "文件会复制到程序的专用目录。下载后复制件会被删除 —— "
+            "原文件仍留在原处。"
+        ),
+        "status_sent_to_phone": "已发送到手机",
+        "status_folder_sent": "已从文件夹发送：{count}",
+        "status_clipboard_empty": "剪贴板里没有文字",
+        "status_nothing_to_send": "没有可发送的内容",
+        "send_too_large": "文件太大：{name}",
+        "send_folder_empty": "文件夹里没有文件",
+        "send_text_empty": "请输入文本",
         "size_b": "字节",
         "size_kb": "KB",
         "size_mb": "MB",
@@ -382,6 +489,15 @@ WEB = {
         "btn_send_text": "Отправить текст",
         "text_sent": "Текст отправлен",
         "text_empty": "Введите текст",
+        "frompc_title": "С компьютера",
+        "frompc_empty": "Компьютер пока ничего не отправил",
+        "frompc_download": "Скачать",
+        "frompc_share": "Поделиться",
+        "frompc_download_all": "Скачать всё",
+        "frompc_copy_text": "Копировать текст",
+        "frompc_copy_done": "Текст скопирован",
+        "frompc_copy_failed": "Скопируйте текст вручную",
+        "frompc_share_failed": "Этот браузер не умеет отправлять файлы",
         "size_b": "Б",
     },
     "en": {
@@ -410,6 +526,15 @@ WEB = {
         "btn_send_text": "Send text",
         "text_sent": "Text sent",
         "text_empty": "Enter some text",
+        "frompc_title": "From the computer",
+        "frompc_empty": "The computer has not sent anything yet",
+        "frompc_download": "Download",
+        "frompc_share": "Share",
+        "frompc_download_all": "Download all",
+        "frompc_copy_text": "Copy text",
+        "frompc_copy_done": "Text copied",
+        "frompc_copy_failed": "Copy the text manually",
+        "frompc_share_failed": "This browser cannot share files",
         "size_b": "B",
     },
     "zh": {
@@ -438,6 +563,15 @@ WEB = {
         "btn_send_text": "发送文本",
         "text_sent": "文本已发送",
         "text_empty": "请输入文本",
+        "frompc_title": "来自电脑",
+        "frompc_empty": "电脑还没有发送内容",
+        "frompc_download": "下载",
+        "frompc_share": "分享",
+        "frompc_download_all": "全部下载",
+        "frompc_copy_text": "复制文本",
+        "frompc_copy_done": "文本已复制",
+        "frompc_copy_failed": "请手动复制文本",
+        "frompc_share_failed": "此浏览器不支持发送文件",
         "size_b": "字节",
     },
 }

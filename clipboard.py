@@ -17,6 +17,7 @@ from __future__ import annotations
 import ctypes
 import os
 import struct
+import time
 from ctypes import wintypes
 from pathlib import Path
 
@@ -89,6 +90,21 @@ def _write_memory(handle: int, payload: bytes) -> None:
         kernel32.GlobalUnlock(handle)
 
 
+def _open_clipboard(retries: int = 5) -> int:
+    """Открывает буфер обмена с повторами.
+
+    Буфер Windows в каждый момент держит кто-то один: если сейчас им
+    владеет другая программа, OpenClipboard вернёт ошибку. Несколько
+    попыток с паузой обычно решают дело.
+    """
+    _require_windows()
+    for attempt in range(retries):
+        if user32.OpenClipboard(None):
+            return attempt
+        time.sleep(0.05 * (attempt + 1))
+    raise ClipboardError(ctypes.get_last_error())
+
+
 def _set_bytes(fmt: int, payload: bytes) -> None:
     _require_windows()
     handle = _global_alloc(len(payload))
@@ -97,9 +113,11 @@ def _set_bytes(fmt: int, payload: bytes) -> None:
     except Exception:
         kernel32.GlobalFree(handle)
         raise
-    if not user32.OpenClipboard(None):
+    try:
+        _open_clipboard()
+    except Exception:
         kernel32.GlobalFree(handle)
-        raise ClipboardError(ctypes.get_last_error())
+        raise
     try:
         user32.EmptyClipboard()
         if not user32.SetClipboardData(fmt, handle):
@@ -125,9 +143,11 @@ def _set_text(value: str) -> None:
     except Exception:
         kernel32.GlobalFree(handle)
         raise
-    if not user32.OpenClipboard(None):
+    try:
+        _open_clipboard()
+    except Exception:
         kernel32.GlobalFree(handle)
-        raise ClipboardError(ctypes.get_last_error())
+        raise
     try:
         user32.EmptyClipboard()
         if not user32.SetClipboardData(CF_UNICODETEXT, handle):
@@ -211,7 +231,7 @@ def copy_files(paths) -> bool:
 def read_text() -> str:
     """Читает текст из буфера — нужно для проверок."""
     _require_windows()
-    user32.OpenClipboard(None)
+    _open_clipboard()
     try:
         handle = user32.GetClipboardData(CF_UNICODETEXT)
         if not handle:
@@ -231,7 +251,7 @@ def has_image() -> bool:
     """Есть ли в буфере картинка."""
     if not IS_WINDOWS:
         return False
-    user32.OpenClipboard(None)
+    _open_clipboard()
     try:
         return bool(user32.GetClipboardData(CF_DIB))
     finally:
