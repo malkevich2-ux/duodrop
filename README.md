@@ -1,6 +1,6 @@
 # Photodrop — send photos from your phone to your PC
 
-![Photodrop](docs/screenshot_ru.png)
+![Photodrop](docs/screenshot_en.png)
 
 The program shows a QR code. Your phone scans it, opens a page in the
 browser, takes a photo with the regular camera app and sends it to your
@@ -26,8 +26,21 @@ py photodrop.py
 Needs Python 3.11+ and three packages: `qrcode`, `pillow` and `tkinter`
 (bundled with Python on Windows).
 
-A ready-to-run build is available: `dist\Photodrop.exe` — a single file,
+A ready-to-run Windows build is attached to the
+[Releases](../../releases) page: `Photodrop.exe` — a single file,
 no console window, no installation.
+
+## Downloads
+
+* **Windows** — a ready-to-run `Photodrop.exe` (one file, ~31 MB, no
+  installation, no console), attached to the
+  [Releases](../../releases) page. Built with PyInstaller; see
+  [Building the .exe](#building-the-exe) to rebuild it yourself.
+* **Linux / macOS** — run it from the source: `py photodrop.py` (or
+  `python3 photodrop.py`). Python 3.11+.
+
+The program has no ads, no telemetry and no accounts — it only listens on
+your own network.
 
 ## How to use
 

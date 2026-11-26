@@ -13,7 +13,7 @@
 ## Запуск
 
 ```powershell
-cd C:\Users\Malkevich\source\photodrop
+cd path\to\photodrop
 py photodrop.py
 ```
 
