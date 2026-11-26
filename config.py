@@ -42,6 +42,9 @@ DOWNLOADS_DIR = Path.home() / "Downloads"
 # Папка назначения фиксированная: «Загрузки\Photodrop».
 DEFAULT_FOLDER_NAME = "Photodrop"
 
+# Сколько недавних папок помнить в выпадающем списке.
+RECENT_FOLDERS_LIMIT = 4
+
 # Основной порт и количество запасных, если основной занят.
 DEFAULT_PORT = 8765
 PORT_SEARCH_SPAN = 30
@@ -56,6 +59,9 @@ RATE_LIMIT_BAN_SECONDS = 300
 
 # Максимальный размер одного снимка.
 MAX_UPLOAD_BYTES = 64 * 1024 * 1024
+
+# Максимальный размер текста или ссылки, присланных с телефона.
+MAX_TEXT_BYTES = 256 * 1024
 
 # Расширение по MIME-типу, если имя файла пришло без расширения.
 MIME_TO_EXT = {
@@ -98,8 +104,10 @@ def default_settings() -> dict:
     return {
         "port": DEFAULT_PORT,
         "last_folder": "",
+        "recent_folders": [],
         "lang": DEFAULT_LANGUAGE,
         "about_text": "",
+        "heic_to_jpg": True,
     }
 
 

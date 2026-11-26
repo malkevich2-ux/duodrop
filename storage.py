@@ -21,7 +21,8 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-from config import MIME_TO_EXT
+import heic
+from config import MIME_TO_EXT, MAX_TEXT_BYTES
 
 # Имя файла не должно содержать ничего, что можно трактовать как путь.
 _UNSAFE_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
@@ -63,28 +64,59 @@ def meaningful_name(name: str) -> str:
     return name
 
 
+def _as_jpg_name(name: str) -> str:
+    """Имя файла .heic — то же имя с расширением .jpg."""
+    stem = Path(name).stem or "photo"
+    return f"{stem}.jpg"
+
+
 @dataclass
 class PendingFile:
-    """Файл, полученный с телефона и ждущий подтверждения."""
+    """Файл, полученный с телефона и ждущий подтверждения.
+
+    kind == "file"  — обычный файл, лежит во временном хранилище;
+    kind == "text"  — текст или ссылка, присланные с телефона; сам текст
+                      хранится в поле text, файла на диске нет.
+    """
 
     file_id: str
     original_name: str
     stored_name: str
-    temp_path: Path
+    temp_path: Path | None
     size: int
     mime: str
     received_at: float = field(default_factory=time.time)
     status: str = "pending"  # pending | saved | rejected
     final_path: Path | None = None
+    kind: str = "file"
+    text: str = ""
+
+    @property
+    def is_text(self) -> bool:
+        return self.kind == "text"
+
+    def title_line(self) -> str:
+        """Первая строка текста — для показа в списке."""
+        if not self.is_text:
+            return self.original_name
+        for line in self.text.splitlines():
+            stripped = line.strip()
+            if stripped:
+                return stripped
+        return ""
 
     def to_dict(self) -> dict:
         """Представление для интерфейса телефона и GUI."""
-        return {
+        payload = {
             "id": self.file_id,
             "name": self.original_name,
             "size": self.size,
             "status": self.status,
+            "kind": self.kind,
         }
+        if self.is_text:
+            payload["text"] = self.text
+        return payload
 
 
 class Storage:
@@ -150,6 +182,36 @@ class Storage:
         return item
 
     # ------------------------------------------------------------------
+    # Приём текста
+    # ------------------------------------------------------------------
+    def save_text(self, text: str) -> PendingFile:
+        """Принимает текст или ссылку с телефона.
+
+        Текст не кладётся на диск: он живёт в очереди, пока пользователь
+        не решит, что с ним делать — скопировать или сохранить в файл.
+        """
+        cleaned = (text or "").strip()
+        if not cleaned:
+            raise ValueError("Пустой текст")
+        if len(cleaned.encode("utf-8")) > MAX_TEXT_BYTES:
+            raise ValueError("Текст слишком большой")
+
+        file_id = uuid.uuid4().hex[:12]
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        item = PendingFile(
+            file_id=file_id,
+            original_name=f"text_{stamp}.txt",
+            stored_name="",
+            temp_path=None,
+            size=len(cleaned.encode("utf-8")),
+            mime="text/plain",
+            kind="text",
+            text=cleaned,
+        )
+        self._items[file_id] = item
+        return item
+
+    # ------------------------------------------------------------------
     # Очередь
     # ------------------------------------------------------------------
     def pending_items(self) -> list[PendingFile]:
@@ -181,11 +243,32 @@ class Storage:
                 return candidate
         return self.target_dir / f"{stem}_{uuid.uuid4().hex[:6]}{ext}"
 
-    def commit(self, item: PendingFile) -> Path:
-        """Переносит файл из временного хранилища в папку назначения."""
+    def commit(self, item: PendingFile, convert_heic: bool = False) -> Path:
+        """Переносит файл из временного хранилища в папку назначения.
+
+        convert_heic — перевести ли снимок .heic в .jpg при сохранении.
+        Текстовые элементы сохраняются отдельным файлом .txt.
+        """
         if item.status != "pending":
-            return item.final_path or item.temp_path
+            return item.final_path or (item.temp_path or Path(item.original_name))
         self.target_dir.mkdir(parents=True, exist_ok=True)
+
+        if item.is_text:
+            destination = self.unique_path(item.original_name or "text.txt")
+            destination.write_text(item.text, encoding="utf-8")
+            item.final_path = destination
+            item.status = "saved"
+            return destination
+
+        if convert_heic and heic.is_heic_name(item.original_name):
+            destination = self.unique_path(_as_jpg_name(item.original_name))
+            if heic.to_jpg(item.temp_path, destination):
+                item.final_path = destination
+                item.status = "saved"
+                self._remove_temp(item)
+                return destination
+            # Конвертация не вышла — сохраняем оригинал как есть.
+
         destination = self.unique_path(item.original_name)
         self._move(item.temp_path, destination)
         item.final_path = destination
@@ -197,14 +280,11 @@ class Storage:
         if item.status != "pending":
             return
         item.status = "rejected"
-        try:
-            item.temp_path.unlink()
-        except OSError:
-            pass
+        self._remove_temp(item)
 
-    def commit_all(self) -> list[Path]:
+    def commit_all(self, convert_heic: bool = False) -> list[Path]:
         """Сохраняет всё, что ждёт, — кнопка «Сохранить всё»."""
-        return [self.commit(item) for item in self.pending_items()]
+        return [self.commit(item, convert_heic) for item in self.pending_items()]
 
     def reject_all(self) -> None:
         """Отклоняет всё, что ждёт."""
@@ -219,6 +299,16 @@ class Storage:
     # ------------------------------------------------------------------
     # Вспомогательное
     # ------------------------------------------------------------------
+    @staticmethod
+    def _remove_temp(item: PendingFile) -> None:
+        """Убирает временный файл — у текста его нет."""
+        if item.temp_path is None:
+            return
+        try:
+            item.temp_path.unlink()
+        except OSError:
+            pass
+
     @staticmethod
     def _move(source: Path, destination: Path) -> None:
         """Перенос файла с попыткой атомарного переименования.
@@ -246,6 +336,7 @@ class Storage:
                 img.save(buffer, format="PNG")
                 return buffer.getvalue()
         except Exception:
-            # Нечитаемый или неподдерживаемый формат (например HEIC)
-            # не должен ломать очередь — превью просто не будет.
+            # Нечитаемый или неподдерживаемый формат не должен ломать
+            # очередь — превью просто не будет. HEIC открывается, если
+            # установлен pillow-heif.
             return None

@@ -49,6 +49,12 @@ INDEX_HTML = """<!DOCTYPE html>
   button.small { padding: 9px 12px; font-size: 13px; width: auto; }
   button:disabled { opacity: .45; }
   input[type=file] { display: none; }
+  textarea {
+    font: inherit; font-size: 14px; color: #eef1f6; background: #141922;
+    border: 1px solid #232a38; border-radius: 10px; padding: 10px 12px;
+    width: 100%; resize: vertical; min-height: 76px; line-height: 1.4;
+  }
+  textarea:focus { outline: none; border-color: #4da3ff; }
   .row { display: flex; gap: 10px; }
   .row button { flex: 1; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -125,6 +131,13 @@ INDEX_HTML = """<!DOCTYPE html>
   </div>
 
   <div class="card">
+    <h2 data-i18n="text_title">Отправить текст или ссылку</h2>
+    <textarea id="textInput" rows="3" data-i18n-placeholder="text_placeholder"
+              placeholder="Вставьте текст, пароль или ссылку"></textarea>
+    <button id="btnSendText" data-i18n="btn_send_text">Отправить текст</button>
+  </div>
+
+  <div class="card">
     <h2 data-i18n="sent">Отправленные</h2>
     <ul id="sentList"><li class="empty">Пока пусто</li></ul>
     <div class="hint"><span class="dot" id="liveDot"></span> <span id="liveText">связь…</span></div>
@@ -149,6 +162,9 @@ function t(key) {
 function applyLanguage() {
   document.querySelectorAll('[data-i18n]').forEach(node => {
     node.textContent = t(node.getAttribute('data-i18n'));
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(node => {
+    node.setAttribute('placeholder', t(node.getAttribute('data-i18n-placeholder')));
   });
   document.querySelectorAll('.lang').forEach(button => {
     button.classList.toggle('active', button.getAttribute('data-lang') === LANG);
@@ -365,11 +381,45 @@ function renderSent() {
   list.innerHTML = sent.slice(0, 30).map(item =>
     '<li class="' + item.status + '">' +
       '<span class="dot' + (item.status === 'saved' ? '' : ' off') + '"></span>' +
-      '<span class="name">' + escapeHtml(item.name) + '</span>' +
+      '<span class="name">' + (item.text ? '📝 ' : '') + escapeHtml(item.name) + '</span>' +
       '<span class="state">' + statusText(item.status) + '</span>' +
       '<div class="bar"><i></i></div>' +
     '</li>'
   ).join('');
+}
+
+/* ---------------- Отправка текста ---------------- */
+
+async function sendText() {
+  const box = el('textInput');
+  const value = (box.value || '').trim();
+  if (!value) {
+    el('liveText').textContent = t('text_empty');
+    return;
+  }
+  el('btnSendText').disabled = true;
+  try {
+    const response = await fetch('/api/text?t=' + TOKEN, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text: value})
+    });
+    if (!response.ok) throw new Error('failed');
+    const data = await response.json();
+    box.value = '';
+    sent.unshift({
+      id: data.id,
+      name: value.split('\\n')[0],
+      status: 'pending',
+      text: true
+    });
+    renderSent();
+    waitForDecision(data.id);
+    el('liveText').textContent = t('text_sent');
+  } catch (err) {
+    el('liveText').textContent = t('st_failed');
+  }
+  el('btnSendText').disabled = false;
 }
 
 function waitForDecision(fileId) {
@@ -436,6 +486,7 @@ el('fileFiles').addEventListener('change', ev => {
 });
 
 el('btnSend').addEventListener('click', sendAll);
+el('btnSendText').addEventListener('click', sendText);
 el('btnClear').addEventListener('click', () => {
   picked.forEach(item => URL.revokeObjectURL(item.url));
   picked = [];

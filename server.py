@@ -226,11 +226,32 @@ class _Handler(BaseHTTPRequestHandler):
             self._handle_upload(body)
             return
 
+        if path == "/api/text":
+            self._handle_text(body)
+            return
+
         if path == "/api/decision":
             self._handle_decision(body)
             return
 
         self._send_json(404, {"error": "not_found"})
+
+    def _handle_text(self, body: bytes):
+        """Приём текста или ссылки с телефона."""
+        try:
+            payload = json.loads(body.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            self._send_json(400, {"error": "bad_json"})
+            return
+
+        try:
+            item = self.app.storage.save_text(payload.get("text") or "")
+        except ValueError as exc:
+            self._send_json(400, {"error": str(exc)})
+            return
+
+        self.app.notify("new_file", item)
+        self._send_json(200, {"id": item.file_id, "status": "pending"})
 
     def _handle_upload(self, body: bytes):
         try:
@@ -309,6 +330,8 @@ class PhotodropServer:
         self.language = i18n.DEFAULT_LANGUAGE
         self.on_event = on_event
         self.port = 0
+        # Переводить ли .heic в .jpg при сохранении — переключатель в окне.
+        self.convert_heic = False
         self._httpd: ThreadingHTTPServer | None = None
         self._last_seen: float = 0.0
         self._clients: set[str] = set()
@@ -364,7 +387,7 @@ class PhotodropServer:
     def apply_decision(self, file_id: str, action: str) -> dict:
         """Применяет решение пользователя к файлу."""
         if action == "save_all":
-            saved = self.storage.commit_all()
+            saved = self.storage.commit_all(self.convert_heic)
             self.notify("saved", saved)
             return {"status": "saved", "count": len(saved)}
         if action == "reject_all":
@@ -377,7 +400,7 @@ class PhotodropServer:
             return {"status": "unknown"}
 
         if action == "save":
-            path = self.storage.commit(item)
+            path = self.storage.commit(item, self.convert_heic)
             self.notify("saved", [path])
             return {"status": "saved", "path": str(path)}
         if action == "reject":

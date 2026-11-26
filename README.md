@@ -23,8 +23,11 @@ cd path\to\photodrop
 py photodrop.py
 ```
 
-Needs Python 3.11+ and three packages: `qrcode`, `pillow` and `tkinter`
-(bundled with Python on Windows).
+Needs Python 3.11+ and four packages: `qrcode`, `pillow`, `pillow-heif` and
+`tkinter` (bundled with Python on Windows).
+
+`pillow-heif` is only needed for HEIC photos — without it everything else
+works, HEIC files are just saved as they are.
 
 A ready-to-run Windows build is attached to the
 [Releases](../../releases) page: `Photodrop.exe` — a single file,
@@ -54,19 +57,51 @@ your own network.
 5. **“Choose files (any type)”** sends not only photos but any other
    files: documents, PDFs, archives, videos. Such a file keeps its
    original name; photos get a date and time appended.
-6. Press **“Send to computer”**. Every file shows a **progress bar**
+6. The second card of the phone page is **“Send text or a link”** — for a
+   long password, a tracking number or a URL. See
+   [Text, links and the clipboard](#text-links-and-the-clipboard).
+7. Press **“Send to computer”**. Every file shows a **progress bar**
    while uploading, then a status: “awaiting confirmation” → “saved” or
    “rejected”.
-7. On the computer the files appear under “Awaiting confirmation”: photos
+8. On the computer the files appear under “Awaiting confirmation”: photos
    with a preview, other files with an icon for their type. Press “Save”
    for one file or “Save all” for the whole batch.
 
-**Where files go:** always one folder, `Downloads\Photodrop`. The name
-never changes between runs — the “Open folder” button next to it opens it
-in Explorer.
+**Where files go:** the default folder is `Downloads\Photodrop`, but it can
+be changed — see [HEIC photos and the target folder](#heic-photos-and-the-target-folder).
 
 **Limit:** one file up to 64 MB. Larger files are better sent by messenger
 or over the network.
+
+## Text, links and the clipboard
+
+The phone page has a second card: **“Send text or a link”**. Paste a long
+password, a tracking number or a URL and press “Send text”. The text appears
+in the same queue on the computer, marked with 📝.
+
+Double-click that row to open a **separate window with the text** — it can
+be edited there before you copy or save it. From the queue you can also:
+
+* **Copy** the selected item to the Windows clipboard — a photo goes there
+  as an image (Ctrl+V works in Word, Telegram, Photoshop), text as text,
+  any other file as the file itself;
+* **Save** the text as a `.txt` file in the target folder.
+
+The clipboard belongs to Windows, so the text or the picture stays there
+after the program is closed.
+
+## HEIC photos and the target folder
+
+iPhone photos come as `.heic`, which old sites, government portals and 1C
+do not accept. The checkbox **“Convert HEIC to JPG”** next to the “Save”
+button (on by default) turns such snapshots into ordinary `.jpg` files at
+save time — the original stays untouched until you press “Save”. With
+`pillow-heif` installed the HEIC preview shows the photo instead of an icon.
+
+The target folder is no longer fixed. **“Change…”** opens a folder picker,
+and the dropdown next to it keeps the last few folders you used, so a
+project folder on the desktop is two clicks away. The choice is remembered
+between runs; `Downloads\Photodrop` stays the default.
 
 ## The interface
 
@@ -341,6 +376,8 @@ drive: the settings, the target folder and the log live in
 | `webui.py` | The page the phone opens |
 | `i18n.py` | Translations: Russian, English, Chinese |
 | `storage.py` | Receiving files, atomic write, previews |
+| `clipboard.py` | The Windows clipboard: text, picture, file |
+| `heic.py` | HEIC decoding and conversion to JPEG |
 | `netguard.py` | Token, subnets, attempt limits, port choice |
 | `qrmake.py` | QR code and network name detection |
 | `vpncheck.py` | Detecting an enabled VPN (adapters and processes) |
@@ -351,6 +388,7 @@ drive: the settings, the target folder and the log live in
 | `tests/` | Automated checks |
 | `tools/smoke_gui.py` | End-to-end check with a real window |
 | `tools/test_gui_lang_about.py` | Check of the language and the “About” window |
+| `tools/test_gui_new_features.py` | Live check of text, HEIC, clipboard and the folder picker |
 | `tools/check_js.py` | Check of the page script via node --check |
 | `tools/upload_via_url.py` | Sending a file to a public link |
 | `tools/fake_vpn.py` | A fake VPN client process for testing |

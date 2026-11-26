@@ -187,6 +187,50 @@ class TestServer(unittest.TestCase):
         status, raw = self._request(f"/api/pending?t={self.token}")
         self.assertEqual(len(json.loads(raw)["items"]), 1)
 
+    def test_text_endpoint_creates_queue_item(self):
+        payload = {"text": "Пароль: 12345\nСсылка: https://example.com"}
+        status, raw = self._request(
+            "/api/text", json.dumps(payload).encode(), self.token, "application/json"
+        )
+        self.assertEqual(status, 200, raw)
+        result = json.loads(raw)
+        self.assertEqual(result["status"], "pending")
+
+        item = self.store.get(result["id"])
+        self.assertIsNotNone(item)
+        self.assertTrue(item.is_text)
+        self.assertIn("example.com", item.text)
+        self.assertEqual(len(self.store.pending_items()), 1)
+
+    def test_text_endpoint_rejects_empty(self):
+        status, raw = self._request(
+            "/api/text", json.dumps({"text": "  "}).encode(), self.token, "application/json"
+        )
+        self.assertEqual(status, 400)
+        self.assertEqual(self.store.pending_items(), [])
+
+    def test_text_endpoint_requires_token(self):
+        payload = {"text": "без токена"}
+        status, _ = self._request("/api/text", json.dumps(payload).encode(),
+                                  None, "application/json")
+        self.assertEqual(status, 403)
+
+    def test_saved_text_lands_as_file(self):
+        payload = {"text": "Трек-номер: ABC-123"}
+        status, raw = self._request(
+            "/api/text", json.dumps(payload).encode(), self.token, "application/json"
+        )
+        file_id = json.loads(raw)["id"]
+        status, raw = self._request(
+            "/api/decision", json.dumps({"id": file_id, "action": "save"}).encode(),
+            self.token, "application/json",
+        )
+        self.assertEqual(json.loads(raw)["status"], "saved")
+        saved = list(self.target.iterdir())
+        self.assertEqual(len(saved), 1)
+        self.assertEqual(saved[0].suffix, ".txt")
+        self.assertEqual(saved[0].read_text(encoding="utf-8"), "Трек-номер: ABC-123")
+
     def test_upload_batch_of_three(self):
         result = self._upload_many([
             (b"one", "a.jpg"), (b"two", "b.jpg"), (b"three", "c.jpg"),

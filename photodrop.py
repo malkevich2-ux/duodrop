@@ -19,10 +19,13 @@ import time
 import tkinter as tk
 import webbrowser
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
+from tkinter.scrolledtext import ScrolledText
 
 from PIL import Image, ImageTk
 
+import clipboard
+import heic
 import netguard
 import qrmake
 import server
@@ -100,6 +103,12 @@ class PhotodropApp(tk.Tk):
         self.tokens = netguard.TokenManager(ttl=TOKEN_TTL_SECONDS)
         self.limiter = netguard.RateLimiter()
         self.events: queue.Queue = queue.Queue()
+        # Недавние папки назначения — для быстрого выбора.
+        self.recent_folders: list[str] = [
+            str(p) for p in (self.settings.get("recent_folders") or []) if p
+        ]
+        # Переводить ли .heic в .jpg при сохранении.
+        self.convert_heic = bool(self.settings.get("heic_to_jpg", True))
 
         ensure_app_dirs()
         self.target_dir = self._resolve_target_dir()
@@ -114,6 +123,7 @@ class PhotodropApp(tk.Tk):
             on_event=self._on_server_event,
         )
         self.app.language = self.language
+        self.app.convert_heic = self.convert_heic
 
         self.port = self.app.start(int(os.environ.get("PHOTODROP_PORT") or self.settings.get("port") or DEFAULT_PORT))
 
@@ -123,6 +133,10 @@ class PhotodropApp(tk.Tk):
         self.qr_photo = None
         self.thumb_photo = None
         self.thumb_ids: dict[str, object] = {}
+        # Открытые окна с присланным текстом — по одному на элемент очереди.
+        self.text_windows: dict[str, tk.Toplevel] = {}
+        # Открытые окна с присланным текстом — по одному на элемент очереди.
+        self.text_windows: dict[str, tk.Toplevel] = {}
         # Полная публичная ссылка — для буфера обмена (в надписи она
         # показана с мягкими переносами).
         self.tunnel_link_full = ""
@@ -176,6 +190,8 @@ class PhotodropApp(tk.Tk):
         style.configure("TLabel", background=BG, foreground=TEXT)
         style.configure("Card.TFrame", background=CARD)
         style.configure("Card.TLabel", background=CARD, foreground=TEXT)
+        style.configure("Card.TCombobox", fieldbackground=CARD, background=CARD,
+                        foreground=TEXT)
         style.configure("Line.TFrame", background=BORDER)
         style.configure("Muted.TLabel", background=BG, foreground=MUTED)
         style.configure("CardMuted.TLabel", background=CARD, foreground=MUTED)
@@ -345,13 +361,14 @@ class PhotodropApp(tk.Tk):
         # Публичная ссылка на туннель (она же копируется по клику) и
         # подсказка под ней. Место зарезервировано заранее, чтобы окно
         # не меняло высоту, когда туннель поднимается.
-        self.link_box = ttk.Frame(remote_box, style="Card.TFrame", height=34)
+        self.link_box = ttk.Frame(remote_box, style="Card.TFrame", height=48)
         self.link_box.pack(fill="x", pady=(8, 0))
         self.link_box.pack_propagate(False)
-        # Пояснение о режиме — пока нет публичной ссылки.
+        # Пояснение о режиме — пока нет публичной ссылки. Ширина переноса
+        # меньше ширины карточки: иначе английский текст вылезает за край.
         self.mode_note = ttk.Label(
             self.link_box, anchor="w", style="CardMuted.TLabel",
-            font=("Segoe UI", 8), wraplength=330,
+            font=("Segoe UI", 8), wraplength=290,
         )
         self.mode_note.pack(anchor="w")
         self.tunnel_link = ttk.Label(
@@ -383,10 +400,16 @@ class PhotodropApp(tk.Tk):
         self.folder_frame.pack(fill="x", padx=16, pady=(12, 0))
         row = ttk.Frame(self.folder_frame, style="Card.TFrame")
         row.pack(fill="x")
-        self.folder_label = ttk.Label(row, text=str(self.target_dir), style="Card.TLabel")
-        self.folder_label.pack(side="left", fill="x", expand=True)
+        # Выпадающий список: текущая папка и несколько недавних.
+        self.folder_combo = ttk.Combobox(
+            row, state="readonly", style="Card.TCombobox", width=32
+        )
+        self.folder_combo.pack(side="left", fill="x", expand=True)
+        self.folder_combo.bind("<<ComboboxSelected>>", self._on_recent_folder)
         self.open_folder_button = ttk.Button(row, text="", command=self._open_target_folder)
-        self.open_folder_button.pack(side="right")
+        self.open_folder_button.pack(side="right", padx=(8, 0))
+        self.change_folder_button = ttk.Button(row, text="", command=self._choose_folder)
+        self.change_folder_button.pack(side="right")
 
         # --- Очередь -------------------------------------------------
         self.queue_frame = ttk.LabelFrame(self, text="", padding=12)
@@ -409,6 +432,7 @@ class PhotodropApp(tk.Tk):
         self.tree.pack(side="left", fill="both", expand=True)
         scroll.pack(side="right", fill="y")
         self.tree.bind("<<TreeviewSelect>>", self._on_select)
+        self.tree.bind("<Double-1>", self._on_double_click)
 
         preview_frame = ttk.Frame(body, style="Card.TFrame", width=150)
         preview_frame.pack(side="right", fill="y", padx=(10, 0))
@@ -431,10 +455,20 @@ class PhotodropApp(tk.Tk):
         self.save_button.pack(side="left")
         self.reject_button = ttk.Button(buttons, text="", command=self._reject_selected)
         self.reject_button.pack(side="left", padx=(8, 0))
+        self.copy_button = ttk.Button(buttons, text="", command=self._copy_selected)
+        self.copy_button.pack(side="left", padx=(8, 0))
         self.reject_all_button = ttk.Button(buttons, text="", command=self._reject_all)
         self.reject_all_button.pack(side="right")
         self.save_all_button = ttk.Button(buttons, text="", command=self._save_all)
         self.save_all_button.pack(side="right", padx=(0, 8))
+
+        # Отдельный ряд: переключатель конвертации HEIC и пояснение к нему.
+        options = ttk.Frame(self.queue_frame, style="Card.TFrame")
+        options.pack(fill="x", pady=(8, 0))
+        self.heic_check = ttk.Checkbutton(options, text="", command=self._toggle_heic)
+        self.heic_check.pack(side="left")
+        self.heic_hint = ttk.Label(options, text="", style="CardMuted.TLabel")
+        self.heic_hint.pack(side="left", padx=(10, 0))
 
         self.bottom_hint = ttk.Label(
             self,
@@ -461,6 +495,12 @@ class PhotodropApp(tk.Tk):
         self.about_button.configure(text=i18n.gui("about_button", lang))
         self.folder_frame.configure(text=i18n.gui("folder_frame", lang))
         self.open_folder_button.configure(text=i18n.gui("open_folder", lang))
+        self.change_folder_button.configure(text=i18n.gui("change_folder", lang))
+        self.copy_button.configure(text=i18n.gui("btn_copy", lang))
+        self.heic_check.configure(text=i18n.gui("heic_jpg", lang))
+        self.heic_check.state(["selected"] if self.convert_heic else ["!selected"])
+        self._update_heic_hint()
+        self._refresh_folder_combo()
         self.queue_frame.configure(text=i18n.gui("queue_frame", lang))
         self.tree.heading("name", text=i18n.gui("col_file", lang))
         self.tree.heading("size", text=i18n.gui("col_size", lang))
@@ -741,10 +781,15 @@ class PhotodropApp(tk.Tk):
     # Настройки
     # ------------------------------------------------------------------
     def _resolve_target_dir(self) -> Path:
-        """Папка назначения всегда одна: «Загрузки\\Photodrop»."""
+        """Папка назначения: сохранённая пользователем или обычная."""
         override = os.environ.get("PHOTODROP_TARGET", "").strip()
         if override:
             return Path(override)
+        saved = str(self.settings.get("last_folder") or "").strip()
+        if saved:
+            folder = Path(saved)
+            if folder.is_dir():
+                return folder
         return DOWNLOADS_DIR / DEFAULT_FOLDER_NAME
 
     def _save_settings(self):
@@ -754,6 +799,8 @@ class PhotodropApp(tk.Tk):
             return
         self.settings["port"] = self.port
         self.settings["last_folder"] = str(self.target_dir)
+        self.settings["recent_folders"] = list(self.recent_folders)
+        self.settings["heic_to_jpg"] = self.convert_heic
         self.settings["lang"] = self.language
         try:
             save_settings(self.settings)
@@ -828,7 +875,10 @@ class PhotodropApp(tk.Tk):
                         self._on_select()
                     except tk.TclError:
                         pass
-                    self._set_status("status_new_photo")
+                    self._set_status(
+                        "status_new_text" if getattr(payload, "is_text", False)
+                        else "status_new_photo"
+                    )
                 elif kind == "tunnel_log":
                     if tunnel.is_error_line(payload):
                         self._set_tunnel_status("tunnel_error", "#b91c1c")
@@ -881,11 +931,16 @@ class PhotodropApp(tk.Tk):
             self.tree.delete(file_id)
 
         for item in items:
-            size = self._human_size(item.size)
-            if self.tree.exists(item.file_id):
-                self.tree.item(item.file_id, values=(item.original_name, size))
+            if item.is_text:
+                title = "📝 " + (item.title_line() or i18n.gui("text_hint", self.language))
+                size = f"{len(item.text)} {i18n.gui('chars', self.language)}"
             else:
-                self.tree.insert("", "end", iid=item.file_id, values=(item.original_name, size))
+                title = item.original_name
+                size = self._human_size(item.size)
+            if self.tree.exists(item.file_id):
+                self.tree.item(item.file_id, values=(title, size))
+            else:
+                self.tree.insert("", "end", iid=item.file_id, values=(title, size))
 
         # Если выбранный файл только что удалили (сохранили или отклонили),
         # превью надо убрать — иначе в правой колонке висит старый снимок.
@@ -913,6 +968,12 @@ class PhotodropApp(tk.Tk):
             self._clear_preview()
             return
 
+        if item.is_text:
+            # Текст открывают в отдельном окне — там его можно править.
+            self.preview_label.configure(image="", text="📝")
+            self.preview_name.configure(text=i18n.gui("text_hint", self.language))
+            return
+
         thumb = self.thumb_ids.get(file_id)
         if thumb is None:
             data = storage.Storage.make_thumbnail(item.temp_path, max_size=150)
@@ -938,6 +999,15 @@ class PhotodropApp(tk.Tk):
         """Убирает превью из правой колонки."""
         self.preview_label.configure(image="", text="")
         self.preview_name.configure(text="")
+
+    def _on_double_click(self, _event=None):
+        """Двойной щелчок по тексту открывает окно с правкой."""
+        selection = self.tree.selection()
+        if not selection:
+            return
+        item = self.store.get(selection[0])
+        if item is not None and item.is_text:
+            self._open_text_window(item.file_id)
 
     # ------------------------------------------------------------------
     # Решения пользователя
@@ -969,6 +1039,216 @@ class PhotodropApp(tk.Tk):
         if not self.store.pending_items():
             return
         self.app.apply_decision("", "reject_all")
+        self._refresh_tree()
+
+    # ------------------------------------------------------------------
+    # Копирование в буфер обмена
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _is_image(name: str) -> bool:
+        """Похоже ли имя файла на картинку."""
+        return Path(name or "").suffix.lower() in (
+            ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".heic", ".heif", ".tif",
+            ".tiff",
+        )
+
+    def _copy_selected(self):
+        """Кладёт выбранное в буфер обмена.
+
+        Картинка — как изображение (Ctrl+V работает в Word, Telegram,
+        Photoshop), текст — как текст, прочий файл — как сам файл.
+        """
+        selection = self.tree.selection()
+        if not selection:
+            return
+        item = self.store.get(selection[0])
+        if item is None:
+            return
+
+        if item.is_text:
+            ok = clipboard.copy_text(item.text)
+            key = "text_copied" if ok else "copy_failed"
+        else:
+            path = item.temp_path
+            if path is None or not path.exists():
+                self._set_status("copy_failed", "#b45309")
+                return
+            if self._is_image(item.original_name):
+                ok = clipboard.copy_image_file(path)
+                key = "image_copied" if ok else "copy_failed"
+            else:
+                ok = clipboard.copy_files([path])
+                key = "file_copied" if ok else "copy_failed"
+
+        self._set_status(key, "#1a7f37" if ok else "#b45309")
+
+    # ------------------------------------------------------------------
+    # Папка назначения
+    # ------------------------------------------------------------------
+    def _refresh_folder_combo(self):
+        """Обновляет список папок: текущая и недавние."""
+        current = str(self.target_dir)
+        values = [current]
+        for path in self.recent_folders:
+            if path not in values:
+                values.append(path)
+        try:
+            self.folder_combo.configure(values=values)
+            self.folder_combo.set(current)
+        except tk.TclError:
+            pass
+
+    def _on_recent_folder(self, _event=None):
+        """Пользователь выбрал папку из списка."""
+        chosen = self.folder_combo.get()
+        if chosen and chosen != str(self.target_dir):
+            self._set_target_folder(Path(chosen))
+
+    def _remember_folder(self, folder: Path):
+        """Запоминает папку в списке недавних."""
+        path = str(folder)
+        self.recent_folders = [path] + [p for p in self.recent_folders if p != path]
+        del self.recent_folders[config.RECENT_FOLDERS_LIMIT:]
+
+    def _choose_folder(self):
+        """Диалог выбора папки назначения."""
+        chosen = filedialog.askdirectory(
+            title=i18n.gui("dialog_folder_title", self.language),
+            initialdir=str(self.target_dir),
+            mustexist=False,
+        )
+        if chosen:
+            self._set_target_folder(Path(chosen))
+
+    def _set_target_folder(self, folder: Path):
+        """Меняет папку назначения."""
+        folder = Path(folder)
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            messagebox.showerror(
+                i18n.gui("dialog_folder_error_title", self.language), str(exc), parent=self
+            )
+            return
+        self.target_dir = folder
+        self.store.set_target(folder)
+        self.settings["last_folder"] = str(folder)
+        self._remember_folder(folder)
+        self._refresh_folder_combo()
+        self._save_settings()
+        self._set_status("folder_changed", "#1a7f37")
+
+    # ------------------------------------------------------------------
+    # Конвертация HEIC
+    # ------------------------------------------------------------------
+    def _toggle_heic(self):
+        """Переключатель «HEIC → JPG»."""
+        self.convert_heic = "selected" in self.heic_check.state()
+        self.app.convert_heic = self.convert_heic
+        self.settings["heic_to_jpg"] = self.convert_heic
+        self._update_heic_hint()
+        self._save_settings()
+
+    def _update_heic_hint(self):
+        """Пояснение под переключателем."""
+        key = "heic_on_hint" if self.convert_heic else "heic_off_hint"
+        self.heic_hint.configure(text=i18n.gui(key, self.language))
+
+    # ------------------------------------------------------------------
+    # Текст с телефона
+    # ------------------------------------------------------------------
+    def _open_text_window(self, file_id: str):
+        """Открывает присланный текст в отдельном окне — с правкой."""
+        item = self.store.get(file_id)
+        if item is None or not item.is_text:
+            return
+
+        existing = self.text_windows.get(file_id)
+        if existing is not None:
+            try:
+                existing.deiconify()
+                existing.lift()
+                existing.focus_force()
+                return
+            except tk.TclError:
+                self.text_windows.pop(file_id, None)
+
+        lang = self.language
+        win = tk.Toplevel(self)
+        win.title(i18n.gui("text_window_title", lang))
+        win.geometry("620x520+90+90")
+        win.minsize(420, 320)
+        win.transient(self)
+
+        head = ttk.Frame(win, style="Card.TFrame")
+        head.pack(fill="x", padx=14, pady=(14, 4))
+        ttk.Label(
+            head,
+            text=i18n.gui("text_window_hint", lang),
+            style="CardMuted.TLabel",
+            wraplength=580,
+        ).pack(fill="x")
+
+        area = ttk.Frame(win, style="Card.TFrame")
+        area.pack(fill="both", expand=True, padx=14, pady=6)
+        editor = ScrolledText(area, wrap="word", font=("Consolas", 11), undo=True)
+        editor.pack(fill="both", expand=True)
+        editor.insert("1.0", item.text)
+
+        buttons = ttk.Frame(win, style="Card.TFrame")
+        buttons.pack(fill="x", padx=14, pady=(6, 14))
+        copy_button = ttk.Button(buttons, text="", style="Accent.TButton")
+        copy_button.pack(side="left")
+        save_button = ttk.Button(buttons, text="")
+        save_button.pack(side="left", padx=(8, 0))
+        close_button = ttk.Button(buttons, text="")
+        close_button.pack(side="right")
+
+        def current_text() -> str:
+            return editor.get("1.0", "end-1c").rstrip("\n")
+
+        def keep_edit():
+            """Правка остаётся в очереди даже без сохранения."""
+            item.text = current_text()
+
+        def do_copy():
+            keep_edit()
+            ok = clipboard.copy_text(item.text)
+            self._set_status("text_copied" if ok else "copy_failed",
+                             "#1a7f37" if ok else "#b45309")
+            self._refresh_tree()
+
+        def do_save():
+            keep_edit()
+            try:
+                self.store.commit(item, self.convert_heic)
+            except OSError as exc:
+                messagebox.showerror(
+                    i18n.gui("dialog_folder_error_title", lang), str(exc), parent=win
+                )
+                return
+            self._set_status("text_saved", "#1a7f37")
+            self._close_text_window(file_id)
+
+        def do_close():
+            keep_edit()
+            self._close_text_window(file_id)
+
+        copy_button.configure(text=i18n.gui("btn_copy_text", lang), command=do_copy)
+        save_button.configure(text=i18n.gui("btn_save_text", lang), command=do_save)
+        close_button.configure(text=i18n.gui("about_close", lang), command=do_close)
+        win.protocol("WM_DELETE_WINDOW", do_close)
+
+        self.text_windows[file_id] = win
+
+    def _close_text_window(self, file_id: str):
+        """Закрывает окно текста и убирает его из списка."""
+        win = self.text_windows.pop(file_id, None)
+        if win is not None:
+            try:
+                win.destroy()
+            except tk.TclError:
+                pass
         self._refresh_tree()
 
     # ------------------------------------------------------------------
