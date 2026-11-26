@@ -47,7 +47,7 @@ no console window, no installation.
 
 ## Downloads
 
-* **Windows** — a ready-to-run `DuoDrop.exe` (one file, ~31 MB, no
+* **Windows** — a ready-to-run `DuoDrop.exe` (one file, ~38 MB, no
   installation, no console), attached to the
   [Releases](../../releases) page. Built with PyInstaller; see
   [Building the .exe](#building-the-exe) to rebuild it yourself.
@@ -403,7 +403,7 @@ py tools\fake_vpn.py 60
 
 ## Building the .exe
 
-Ready build: `dist\DuoDrop.exe` (one file, ~31 MB, no console).
+Ready build: `dist\DuoDrop.exe` (one file, ~38 MB, no console).
 
 Rebuild after changes:
 

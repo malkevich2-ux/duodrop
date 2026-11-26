@@ -1,4 +1,7 @@
 # Метаданные файла .exe — показываются в «Свойствах» в проводнике.
+# Таблица строк объявлена как 040904B0 (английский, Unicode) и
+# сопровождается Translation [1033, 1200]: иначе проводник не находит
+# строки на системе с другим языком и показывает пустые свойства.
 VSVersionInfo(
   ffi=FixedFileInfo(
     filevers=(1, 1, 0, 0),
@@ -13,15 +16,15 @@ VSVersionInfo(
   kids=[
     StringFileInfo([
       StringTable(
-        '041904B0',
+        '040904B0',
         [StringStruct('CompanyName', 'Malkevich'),
-         StringStruct('FileDescription', 'DuoDrop - peredacha fajlov mezhdu telefonom i kompyuterom'),
+         StringStruct('FileDescription', 'DuoDrop - send files between your phone and PC'),
          StringStruct('FileVersion', '1.1.0.0'),
          StringStruct('InternalName', 'DuoDrop'),
          StringStruct('OriginalFilename', 'DuoDrop.exe'),
          StringStruct('ProductName', 'DuoDrop'),
          StringStruct('ProductVersion', '1.1.0.0')])
     ]),
-    VarFileInfo([VarStruct('Translation', [1049, 1251])])
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]
 )
