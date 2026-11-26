@@ -23,13 +23,13 @@ for stream in (sys.stdout, sys.stderr):
         pass
 
 tmp = tempfile.TemporaryDirectory()
-os.environ["PHOTODROP_PORT"] = "8793"
-os.environ["PHOTODROP_TARGET"] = str(Path(tmp.name) / "Photodrop_debug")
+os.environ["DUODROP_PORT"] = "8793"
+os.environ["DUODROP_TARGET"] = str(Path(tmp.name) / "DuoDrop_debug")
 
-import photodrop  # noqa: E402
+import duodrop  # noqa: E402
 import vpncheck  # noqa: E402
 
-app = photodrop.PhotodropApp(firewall_ok=True)
+app = duodrop.DuoDropApp(firewall_ok=True)
 app.update()
 
 print("процессы с v2ray:", [n for n in vpncheck.list_process_names() if "v2ray" in n.lower()])

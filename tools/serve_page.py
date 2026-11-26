@@ -34,12 +34,12 @@ def _fill_demo(app) -> None:
 def main() -> int:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8795
     demo = "demo" in sys.argv[2:]
-    os.environ["PHOTODROP_PORT"] = str(port)
-    os.environ.pop("PHOTODROP_TARGET", None)
+    os.environ["DUODROP_PORT"] = str(port)
+    os.environ.pop("DUODROP_TARGET", None)
 
-    import photodrop
+    import duodrop
 
-    app = photodrop.PhotodropApp(firewall_ok=True)
+    app = duodrop.DuoDropApp(firewall_ok=True)
     app.update()
     if demo:
         _fill_demo(app)

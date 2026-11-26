@@ -4,8 +4,8 @@ dist/
 *.spec
 
 # Логи программы
-photodrop_run.log
-photodrop_run.log.err
+duodrop_run.log
+duodrop_run.log.err
 
 # Python
 __pycache__/

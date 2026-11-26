@@ -19,6 +19,8 @@ from urllib.request import ProxyHandler, build_opener
 PROJECT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT))
 
+import config
+
 for stream in (sys.stdout, sys.stderr):
     try:
         stream.reconfigure(encoding="utf-8")
@@ -45,13 +47,13 @@ def canvas_texts(canvas) -> list[str]:
 
 def main() -> int:
     tmp = tempfile.TemporaryDirectory()
-    os.environ["PHOTODROP_PORT"] = "8791"
-    os.environ["PHOTODROP_TARGET"] = str(Path(tmp.name) / "Photodrop_test")
-    os.environ.pop("PHOTODROP_TOKEN", None)
+    os.environ["DUODROP_PORT"] = "8791"
+    os.environ["DUODROP_TARGET"] = str(Path(tmp.name) / "DuoDrop_test")
+    os.environ.pop("DUODROP_TOKEN", None)
 
-    import photodrop
+    import duodrop
 
-    app = photodrop.PhotodropApp(firewall_ok=True)
+    app = duodrop.DuoDropApp(firewall_ok=True)
     app.update()
 
     print("\n1. Язык окна")
@@ -64,14 +66,14 @@ def main() -> int:
     check(app.language == "en", "язык окна — английский")
     check(app.save_button.cget("text") == "Save", "кнопка сохранения на английском")
     check(app.folder_frame.cget("text") == "Target folder", "заголовок папки переведён")
-    check("receive photos" in app.title(), f"заголовок окна: {app.title()}")
+    check("files to and from" in app.title(), f"заголовок окна: {app.title()}")
     check(app.app.language == "en", "сервер знает язык страницы телефона")
 
     print("\n3. Переключение на китайский")
     app._set_language("zh")
     app.update()
     check(app.save_button.cget("text") == "保存", "кнопка сохранения на китайском")
-    check("从手机接收照片" in app.title(), f"заголовок окна: {app.title()}")
+    check("互传文件" in app.title(), f"заголовок окна: {app.title()}")
 
     print("\n4. Язык в ссылке страницы")
     app._set_language("en")
@@ -83,8 +85,10 @@ def main() -> int:
     app.update()
     check(app.about_window is not None, "окно открылось")
     check("about" in app.about_window.title().lower(), f"заголовок: {app.about_window.title()}")
-    check("Version 1.0" in app.about_version_label.cget("text"),
+    check(f"Version {config.VERSION}" in app.about_version_label.cget("text"),
           f"версия: {app.about_version_label.cget('text')}")
+    check("Malkevich" in app.about_author_label.cget("text"),
+          f"подпись автора: {app.about_author_label.cget('text')!r}")
     check("boosty.to/malkevich/donate" in app.donate_link.cget("text"),
           f"ссылка на донат: {app.donate_link.cget('text')!r}")
     check("boosty.to/malkevich/donate" in app.about_text_widget.get("1.0", "end"),
@@ -103,9 +107,9 @@ def main() -> int:
 
     print("\n6. Сохранение текста просьбы о донате")
     app.about_text_widget.delete("1.0", "end")
-    app.about_text_widget.insert("1.0", "Поддержать Photodrop: ссылка")
+    app.about_text_widget.insert("1.0", "Поддержать DuoDrop: ссылка")
     app._save_about_text()
-    check(app.settings.get("about_text") == "Поддержать Photodrop: ссылка",
+    check(app.settings.get("about_text") == "Поддержать DuoDrop: ссылка",
           f"текст сохранён в настройках: {app.settings.get('about_text')!r}")
     check("saved" in app.about_status.cget("text").lower(),
           f"статус: {app.about_status.cget('text')!r}")
@@ -224,7 +228,6 @@ def main() -> int:
     print("\n13. Статус туннеля: ошибка и восстановление")
     # Журнал туннеля пишем во временную папку, чтобы не мешать
     # настоящему журналу программы.
-    import config
     config.TUNNEL_LOG_FILE = Path(tmp.name) / "tunnel.log"
 
     app.app.tunnel_ready = True

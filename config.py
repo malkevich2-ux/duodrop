@@ -1,4 +1,4 @@
-"""Конфигурация Photodrop.
+"""Конфигурация DuoDrop.
 
 Все рабочие пути считаются от профиля пользователя, а не от каталога
 программы: одна и та же сборка должна работать на чужом компьютере,
@@ -9,15 +9,23 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 from pathlib import Path
 
 import i18n
 
-APP_NAME = "Photodrop"
-APP_TITLE = "Photodrop — приём фото с телефона"
+APP_NAME = "DuoDrop"
+APP_TITLE = "DuoDrop — файлы с телефона и на телефон"
+
+# Автор программы — показывается в окне «О программе» и в README.
+AUTHOR = "Malkevich"
+
+# Прежнее название программы. Служебная папка со старым именем
+# остаётся на месте, но настройки из неё переносятся автоматически.
+LEGACY_APP_NAME = "Photodrop"
 
 # Версия программы — показывается в окне «О программе».
-VERSION = "1.0"
+VERSION = "1.1"
 
 # Язык интерфейса по умолчанию.
 DEFAULT_LANGUAGE = i18n.DEFAULT_LANGUAGE
@@ -32,6 +40,15 @@ APPDATA_DIR = (
 )
 SETTINGS_FILE = APPDATA_DIR / "settings.json"
 
+# Служебная папка прежней версии программы — только для чтения при переносе.
+LEGACY_APPDATA_DIR = APPDATA_DIR.parent / LEGACY_APP_NAME
+
+# Внешние программы (cloudflared) — отдельная папка внутри служебной.
+TOOLS_DIR = APPDATA_DIR / "tools"
+
+# Прежняя папка с внешними программами — запасной источник cloudflared.
+LEGACY_TOOLS_DIR = LEGACY_APPDATA_DIR / "tools"
+
 # Журнал вывода cloudflared: по нему видно, что происходит с туннелем.
 TUNNEL_LOG_FILE = APPDATA_DIR / "tunnel.log"
 TUNNEL_LOG_MAX_BYTES = 256 * 1024
@@ -43,8 +60,8 @@ DOWNLOADS_DIR = Path.home() / "Downloads"
 # отправляемого, оригиналы на диске остаются нетронутыми.
 OUTBOX_DIR = APPDATA_DIR / "outbox"
 
-# Папка назначения фиксированная: «Загрузки\Photodrop».
-DEFAULT_FOLDER_NAME = "Photodrop"
+# Папка назначения фиксированная: «Загрузки\DuoDrop».
+DEFAULT_FOLDER_NAME = "DuoDrop"
 
 # Сколько недавних папок помнить в выпадающем списке.
 RECENT_FOLDERS_LIMIT = 4
@@ -142,10 +159,78 @@ def save_settings(settings: dict) -> None:
     os.replace(tmp, SETTINGS_FILE)
 
 
+def migrate_legacy_state() -> bool:
+    """Переносит состояние из прежней папки Photodrop в папку DuoDrop.
+
+    Программа раньше называлась Photodrop и хранила всё в
+    %APPDATA%\\Photodrop. Старая папка НЕ удаляется и не переносится:
+    настройки и неподтверждённые файлы копируются, а оригиналы
+    остаются на месте.
+
+    Очередь отправки на телефон не переносится: программа очищает её
+    при каждом запуске (после перезапуска телефон всё равно не может
+    скачать старые копии — меняется код доступа).
+
+    Папка назначения (например «Загрузки\\Photodrop») при этом не
+    трогается — она остаётся как выбрал пользователь.
+
+    Возвращает True, если что-то было скопировано.
+    """
+    if not LEGACY_APPDATA_DIR.is_dir():
+        return False
+
+    changed = False
+    APPDATA_DIR.mkdir(parents=True, exist_ok=True)
+    (APPDATA_DIR / "pending").mkdir(parents=True, exist_ok=True)
+    (APPDATA_DIR / "outbox").mkdir(parents=True, exist_ok=True)
+
+    # Настройки: копия, чтобы у пользователя сохранился язык, порт
+    # и выбранная папка.
+    legacy_settings = LEGACY_APPDATA_DIR / "settings.json"
+    if legacy_settings.is_file() and not SETTINGS_FILE.is_file():
+        try:
+            shutil.copy2(legacy_settings, SETTINGS_FILE)
+            changed = True
+        except OSError:
+            pass
+
+    # Неподтверждённые файлы: ждут, пока пользователь нажмёт «Сохранить».
+    source = LEGACY_APPDATA_DIR / "pending"
+    target_dir = APPDATA_DIR / "pending"
+    if source.is_dir():
+        target_dir.mkdir(parents=True, exist_ok=True)
+        for item in source.iterdir():
+            target = target_dir / item.name
+            if target.exists():
+                continue
+            try:
+                if item.is_dir():
+                    shutil.copytree(item, target)
+                else:
+                    shutil.copy2(item, target)
+                changed = True
+            except OSError:
+                pass
+
+    # cloudflared (~55 МБ) копируем, чтобы не качать его заново.
+    legacy_tool = LEGACY_APPDATA_DIR / "tools" / "cloudflared.exe"
+    if legacy_tool.is_file() and not (TOOLS_DIR / "cloudflared.exe").is_file():
+        try:
+            TOOLS_DIR.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(legacy_tool, TOOLS_DIR / "cloudflared.exe")
+            changed = True
+        except OSError:
+            pass
+
+    return changed
+
+
 def ensure_app_dirs() -> None:
     """Создаёт служебные каталоги программы."""
     APPDATA_DIR.mkdir(parents=True, exist_ok=True)
     (APPDATA_DIR / "pending").mkdir(parents=True, exist_ok=True)
+    (APPDATA_DIR / "outbox").mkdir(parents=True, exist_ok=True)
+    migrate_legacy_state()
 
 
 def append_tunnel_log(line: str) -> None:

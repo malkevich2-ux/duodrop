@@ -1,4 +1,4 @@
-"""Снимает скриншот окна Photodrop по PID процесса.
+"""Снимает скриншот окна DuoDrop по PID процесса.
 
 Запуск:
     py tools\\capture_window.py <PID> [путь_к_файлу]
@@ -24,7 +24,7 @@ def load_smoke_module():
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print("Укажите PID процесса Photodrop")
+        print("Укажите PID процесса DuoDrop")
         return 2
     pid = int(sys.argv[1])
     target = Path(sys.argv[2]) if len(sys.argv) > 2 else PROJECT / "docs" / "screenshot.png"

@@ -162,8 +162,8 @@ class TestClipboard(unittest.TestCase):
         except Exception:
             saved = None
         try:
-            self.assertTrue(clipboard.copy_text("Photodrop: пароль-123"))
-            self.assertEqual(clipboard.read_text(), "Photodrop: пароль-123")
+            self.assertTrue(clipboard.copy_text("DuoDrop: пароль-123"))
+            self.assertEqual(clipboard.read_text(), "DuoDrop: пароль-123")
         finally:
             # Буфер пользователя восстанавливаем как был.
             if saved:

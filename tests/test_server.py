@@ -20,7 +20,7 @@ import netguard
 import server
 import storage
 
-BOUNDARY = "----photodropTestBoundary"
+BOUNDARY = "----duodropTestBoundary"
 
 
 def build_multipart(data: bytes, filename: str = "IMG_1.jpg", mime: str = "image/jpeg"):
@@ -96,7 +96,7 @@ class TestServer(unittest.TestCase):
         self.tokens = netguard.TokenManager()
         self.limiter = netguard.RateLimiter()
         self.events = []
-        self.app = server.PhotodropServer(
+        self.app = server.DuoDropServer(
             self.store, self.tokens, self.limiter,
             on_event=lambda kind, payload: self.events.append((kind, payload)),
         )
@@ -143,7 +143,7 @@ class TestServer(unittest.TestCase):
     def test_index_served_with_token(self):
         status, body = self._request("/", token=self.token)
         self.assertEqual(status, 200)
-        self.assertIn(b"Photodrop", body)
+        self.assertIn(b"DuoDrop", body)
         self.assertIn(self.token.encode(), body)
 
     def test_bad_token_rejected(self):

@@ -22,7 +22,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-TOOLS = Path(os.environ.get("APPDATA", "")) / "Photodrop" / "tools" / "node_modules"
+TOOLS = Path(os.environ.get("APPDATA", "")) / "DuoDrop" / "tools" / "node_modules"
 
 CANDIDATES = [
     (

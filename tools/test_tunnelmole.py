@@ -53,7 +53,7 @@ def main() -> int:
 
     print("запускаем tunnelmole (node + cli.js)…")
     cli = (
-        Path(os.environ.get("APPDATA", "")) / "Photodrop" / "tools"
+        Path(os.environ.get("APPDATA", "")) / "DuoDrop" / "tools"
         / "node_modules" / "tunnelmole" / "dist" / "bin" / "tunnelmole.js"
     )
     if not cli.is_file():

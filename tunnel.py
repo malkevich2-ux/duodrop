@@ -26,9 +26,8 @@ import time
 import urllib.request
 from pathlib import Path
 
-from config import APPDATA_DIR
+from config import LEGACY_TOOLS_DIR, TOOLS_DIR
 
-TOOLS_DIR = APPDATA_DIR / "tools"
 CLOUDFLARED_NAME = "cloudflared.exe"
 DOWNLOAD_URL = (
     "https://github.com/cloudflare/cloudflared/releases/latest/download/"
@@ -44,10 +43,16 @@ def tool_path() -> Path:
     return TOOLS_DIR / CLOUDFLARED_NAME
 
 
+def legacy_tool_path() -> Path:
+    """Где лежит cloudflared от прежней версии программы."""
+    return LEGACY_TOOLS_DIR / CLOUDFLARED_NAME
+
+
 def find_cloudflared() -> str | None:
     """Ищет cloudflared: в папке программы, в PATH, рядом с интерпретатором."""
     candidates = [
         tool_path(),
+        legacy_tool_path(),
         Path(sys.executable).parent / CLOUDFLARED_NAME,
         Path.cwd() / CLOUDFLARED_NAME,
         Path(sys.executable).parent / "cloudflared",
@@ -71,7 +76,7 @@ def download_cloudflared(progress=None) -> Path:
     # Прямое соединение: системный прокси на этом ПК может быть мёртв.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     request = urllib.request.Request(
-        DOWNLOAD_URL, headers={"User-Agent": "Photodrop"}
+        DOWNLOAD_URL, headers={"User-Agent": "DuoDrop"}
     )
     with opener.open(request, timeout=60) as response:
         total = int(response.headers.get("Content-Length") or 0)
@@ -171,7 +176,7 @@ class Tunnel:
             self._process = None
             return False
 
-        self._thread = threading.Thread(target=self._reader, daemon=True, name="photodrop-tunnel")
+        self._thread = threading.Thread(target=self._reader, daemon=True, name="duodrop-tunnel")
         self._thread.start()
         return True
 
@@ -192,7 +197,7 @@ class Tunnel:
                     self.on_url(self._url)
                 threading.Thread(
                     target=self._wait_dns, args=(self._url,), daemon=True,
-                    name="photodrop-tunnel-dns",
+                    name="duodrop-tunnel-dns",
                 ).start()
             if "Registered tunnel connection" in line and not self._ready:
                 self._ready = True

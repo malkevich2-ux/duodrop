@@ -1,4 +1,4 @@
-"""Переводы Photodrop: русский, английский, китайский.
+"""Переводы DuoDrop: русский, английский, китайский.
 
 Один модуль на все языки: так проще заметить, что ключ забыли
 в одном из языков, — при загрузке страницы или сборке окна.
@@ -34,7 +34,7 @@ def normalize(code: str | None) -> str:
 # ----------------------------------------------------------------------
 GUI = {
     "ru": {
-        "window_title": "Photodrop — приём фото с телефона",
+        "window_title": "DuoDrop — файлы с телефона и на телефон",
         "status_starting": "Запуск…",
         "status_phone_online": "Телефон на связи",
         "status_waiting": "Ожидание телефона",
@@ -111,8 +111,9 @@ GUI = {
         ),
         "dialog_folder_error_title": "Не удалось открыть папку",
         "about_button": "О программе",
-        "about_title": "Photodrop — о программе",
+        "about_title": "DuoDrop — о программе",
         "about_version": "Версия {version}",
+        "about_author": "Автор: Malkevich",
         "about_desc": (
             "Программа принимает фото и любые файлы с телефона: по локальной "
             "сети или из интернета. Файл попадает в папку только после "
@@ -128,7 +129,7 @@ GUI = {
         "about_donate_link": "Поддержать на Boosty",
         "about_link_opened": "страница поддержки открыта",
         "about_default_text": (
-            "Photodrop — бесплатная программа без рекламы и подписок. "
+            "DuoDrop — бесплатная программа без рекламы и подписок. "
             "Если она оказалась полезна, буду рад поддержке: "
             "https://boosty.to/malkevich/donate"
         ),
@@ -176,7 +177,7 @@ GUI = {
         "size_mb": "МБ",
     },
     "en": {
-        "window_title": "Photodrop — receive photos from your phone",
+        "window_title": "DuoDrop — files to and from your phone",
         "status_starting": "Starting…",
         "status_phone_online": "Phone is online",
         "status_waiting": "Waiting for phone",
@@ -253,8 +254,9 @@ GUI = {
         ),
         "dialog_folder_error_title": "Could not open the folder",
         "about_button": "About",
-        "about_title": "Photodrop — about",
+        "about_title": "DuoDrop — about",
         "about_version": "Version {version}",
+        "about_author": "Author: Malkevich",
         "about_desc": (
             "The program receives photos and any files from your phone: over "
             "the local network or from the internet. A file lands in the "
@@ -270,7 +272,7 @@ GUI = {
         "about_donate_link": "Support on Boosty",
         "about_link_opened": "support page opened",
         "about_default_text": (
-            "Photodrop is free, with no ads and no subscriptions. If it has "
+            "DuoDrop is free, with no ads and no subscriptions. If it has "
             "been useful to you, I would be glad to accept support: "
             "https://boosty.to/malkevich/donate"
         ),
@@ -318,7 +320,7 @@ GUI = {
         "size_mb": "MB",
     },
     "zh": {
-        "window_title": "Photodrop — 从手机接收照片",
+        "window_title": "DuoDrop — 手机与电脑互传文件",
         "status_starting": "启动中…",
         "status_phone_online": "手机已连接",
         "status_waiting": "等待手机连接",
@@ -395,8 +397,9 @@ GUI = {
         ),
         "dialog_folder_error_title": "无法打开文件夹",
         "about_button": "关于",
-        "about_title": "Photodrop — 关于",
+        "about_title": "DuoDrop — 关于",
         "about_version": "版本 {version}",
+        "about_author": "作者：Malkevich",
         "about_desc": (
             "程序从手机接收照片和任意文件：可以通过局域网，也可以从互联网。"
             "只有在电脑上确认后，文件才会进入文件夹。"
@@ -409,7 +412,7 @@ GUI = {
         "about_donate_link": "在 Boosty 支持",
         "about_link_opened": "支持页面已打开",
         "about_default_text": (
-            "Photodrop 是完全免费、无广告、无订阅的程序。"
+            "DuoDrop 是完全免费、无广告、无订阅的程序。"
             "如果它对你有用，欢迎支持一下："
             "https://boosty.to/malkevich/donate"
         ),

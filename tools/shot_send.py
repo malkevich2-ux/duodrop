@@ -37,12 +37,12 @@ def main() -> int:
         except OSError:
             saved = None
 
-    os.environ["PHOTODROP_PORT"] = "8791"
-    os.environ.pop("PHOTODROP_TARGET", None)
+    os.environ["DUODROP_PORT"] = "8791"
+    os.environ.pop("DUODROP_TARGET", None)
 
-    import photodrop
+    import duodrop
 
-    app = photodrop.PhotodropApp(firewall_ok=True)
+    app = duodrop.DuoDropApp(firewall_ok=True)
     app.update()
     time.sleep(0.6)
     app.update()

@@ -29,7 +29,7 @@ for stream in (sys.stdout, sys.stderr):
         pass
 
 failures: list[str] = []
-BOUNDARY = "----photodropNewFeatureTest"
+BOUNDARY = "----duodropNewFeatureTest"
 
 
 def check(condition: bool, message: str):
@@ -104,15 +104,15 @@ def make_heic(path: Path, size=(32, 24)) -> bool:
 def main() -> int:
     tmp = tempfile.TemporaryDirectory()
     root = Path(tmp.name)
-    target = root / "Photodrop_test"
-    os.environ["PHOTODROP_PORT"] = "8793"
-    os.environ["PHOTODROP_TARGET"] = str(target)
-    os.environ.pop("PHOTODROP_TOKEN", None)
+    target = root / "DuoDrop_test"
+    os.environ["DUODROP_PORT"] = "8793"
+    os.environ["DUODROP_TARGET"] = str(target)
+    os.environ.pop("DUODROP_TOKEN", None)
 
     import clipboard
-    import photodrop
+    import duodrop
 
-    app = photodrop.PhotodropApp(firewall_ok=True)
+    app = duodrop.DuoDropApp(firewall_ok=True)
     app.update()
     base = f"http://127.0.0.1:{app.port}"
     token = app.tokens.current()

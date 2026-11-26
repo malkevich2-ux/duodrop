@@ -40,7 +40,7 @@ def find_popup(smoke, pid: int, main_hwnd: int) -> tuple[int, str]:
             user32.GetWindowTextW(hwnd, buffer, length + 1)
             title = buffer.value
             # Консольное окно Python тоже принадлежит процессу — не оно.
-            if title.startswith("Photodrop"):
+            if title.startswith("DuoDrop"):
                 found.append((hwnd, title))
         return True
 

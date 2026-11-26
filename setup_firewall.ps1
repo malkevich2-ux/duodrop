@@ -1,4 +1,4 @@
-﻿# Создаёт или удаляет правило брандмауэра Windows для Photodrop.
+﻿# Создаёт или удаляет правило брандмауэра Windows для DuoDrop.
 #
 # Запуск (PowerShell от имени администратора):
 #     powershell -ExecutionPolicy Bypass -File .\setup_firewall.ps1
@@ -7,7 +7,7 @@
 # Параметры:
 #     -Port      порт программы (по умолчанию 8765)
 #     -Program   путь к исполняемому файлу; если не указан, берётся
-#                Photodrop.exe рядом со скриптом, иначе python.exe
+#                DuoDrop.exe рядом со скриптом, иначе python.exe
 #     -Remove    удалить правило вместо создания
 
 param(
@@ -18,7 +18,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$RuleName = "Photodrop (приём фото с телефона)"
+$RuleName = "DuoDrop (обмен файлами с телефоном)"
+# Старые правила от прежних версий программы — убираем.
+$LegacyRuleNames = @(
+    "Photodrop (приём фото с телефона)",
+    "Photodrop (порт 8765)"
+)
 $PortEnd = $Port + $PortCount - 1
 
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -31,7 +36,9 @@ if (-not $isAdmin) {
     exit 1
 }
 
-Get-NetFirewallRule -DisplayName $RuleName -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
+foreach ($name in @($RuleName) + $LegacyRuleNames) {
+    Get-NetFirewallRule -DisplayName $name -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
+}
 
 if ($Remove) {
     Write-Host "Правило «$RuleName» удалено." -ForegroundColor Green
@@ -40,7 +47,7 @@ if ($Remove) {
 
 if ([string]::IsNullOrEmpty($Program)) {
     $Program = ""
-    $sideCar = Join-Path $PSScriptRoot "Photodrop.exe"
+    $sideCar = Join-Path $PSScriptRoot "DuoDrop.exe"
     if (Test-Path $sideCar) {
         $Program = $sideCar
     }

@@ -1,4 +1,4 @@
-"""Переключает язык в окне Photodrop (по PID процесса).
+"""Переключает язык в окне DuoDrop (по PID процесса).
 
 Кликает по списку языка и листает его стрелками, пока заголовок окна
 не станет нужным. Так проверяется настоящий переключатель, а не подмена
@@ -25,9 +25,9 @@ VK_RETURN = 0x0D
 VK_ESCAPE = 0x1B
 
 EXPECTED = {
-    "ru": "Photodrop — приём фото с телефона",
-    "en": "Photodrop — receive photos from your phone",
-    "zh": "Photodrop — 从手机接收照片",
+    "ru": "DuoDrop — файлы с телефона и на телефон",
+    "en": "DuoDrop — files to and from your phone",
+    "zh": "DuoDrop — 手机与电脑互传文件",
 }
 
 

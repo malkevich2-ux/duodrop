@@ -50,8 +50,8 @@ def fetch(url: str) -> bytes:
 
 def main() -> int:
     tmp = tempfile.TemporaryDirectory()
-    os.environ["PHOTODROP_PORT"] = "8793"
-    os.environ["PHOTODROP_TARGET"] = str(Path(tmp.name) / "target")
+    os.environ["DUODROP_PORT"] = "8793"
+    os.environ["DUODROP_TARGET"] = str(Path(tmp.name) / "target")
     # Настройки пользователя тестовый экземпляр не портит.
     saved = None
     from config import SETTINGS_FILE
@@ -62,9 +62,9 @@ def main() -> int:
         except OSError:
             saved = None
 
-    import photodrop
+    import duodrop
 
-    app = photodrop.PhotodropApp(firewall_ok=True)
+    app = duodrop.DuoDropApp(firewall_ok=True)
     app.update()
     time.sleep(0.6)
     app.update()

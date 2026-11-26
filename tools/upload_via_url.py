@@ -1,4 +1,4 @@
-"""Отправляет файл на публичный адрес Photodrop — как это сделал бы телефон.
+"""Отправляет файл на публичный адрес DuoDrop — как это сделал бы телефон.
 
 Нужен, чтобы проверить интернет-режим end-to-end без телефона: файл уходит
 по multipart-запросу на публичную ссылку (с токеном), а в окне программы
@@ -35,7 +35,7 @@ OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 def build_multipart(field_name: str, filename: str, content: bytes,
                     content_type: str) -> tuple[bytes, str]:
     """Собирает тело multipart-запроса и его границу."""
-    boundary = "----Photodrop" + uuid.uuid4().hex
+    boundary = "----DuoDrop" + uuid.uuid4().hex
     head = (
         f"--{boundary}\r\n"
         f'Content-Disposition: form-data; name="{field_name}"; filename="{filename}"\r\n'
@@ -70,7 +70,7 @@ def main() -> int:
         data=body,
         headers={
             "Content-Type": f"multipart/form-data; boundary={boundary}",
-            "User-Agent": "PhotodropTest/1.0",
+            "User-Agent": "DuoDropTest/1.0",
         },
         method="POST",
     )

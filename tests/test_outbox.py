@@ -218,7 +218,7 @@ class TestOutboxServer(unittest.TestCase):
         self.box = outbox_mod.Outbox(Path(self._tmp.name) / "outbox")
         self.box.prepare()
         self.events: list[tuple] = []
-        self.app = server.PhotodropServer(
+        self.app = server.DuoDropServer(
             self.store, self.tokens, self.limiter,
             on_event=lambda kind, payload: self.events.append((kind, payload)),
             outbox=self.box,

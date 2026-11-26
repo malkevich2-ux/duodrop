@@ -32,7 +32,7 @@ MAX_OUTBOUND_TEXT_BYTES = 256 * 1024
 MAX_FOLDER_FILES = 1000
 
 # Имя файла, который получит телефон, если отправлен текст.
-TEXT_FILE_NAME = "photodrop-text.txt"
+TEXT_FILE_NAME = "duodrop-text.txt"
 
 
 @dataclass

@@ -95,7 +95,7 @@ class _Handler(BaseHTTPRequestHandler):
     """Обработчик запросов от телефона."""
 
     protocol_version = "HTTP/1.1"
-    server_version = "Photodrop"
+    server_version = "DuoDrop"
 
     def log_message(self, fmt, *args):  # noqa: D401 — токен не должен попасть в лог
         """Подавляем логирование запросов."""
@@ -106,7 +106,7 @@ class _Handler(BaseHTTPRequestHandler):
     # ------------------------------------------------------------------
     @property
     def app(self):
-        return self.server.photodrop
+        return self.server.duodrop
 
     def _send(self, code: int, body: bytes = b"", content_type: str = "application/json; charset=utf-8"):
         self.send_response(code)
@@ -390,7 +390,7 @@ class _Server(ThreadingHTTPServer):
         super().handle_error(request, client_address)
 
 
-class PhotodropServer:
+class DuoDropServer:
     """Сервер приёма фото: принимает файлы, хранит решения, шлёт события."""
 
     def __init__(self, storage, token_manager, limiter, allow_internet: bool = False,
@@ -421,8 +421,8 @@ class PhotodropServer:
         port = netguard.find_free_port(preferred_port)
         httpd = _Server(("0.0.0.0", port), _Handler)
         httpd.daemon_threads = True
-        httpd.photodrop = self
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True, name="photodrop-http")
+        httpd.duodrop = self
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True, name="duodrop-http")
         thread.start()
         self._httpd = httpd
         self.port = port

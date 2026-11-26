@@ -1,7 +1,7 @@
-"""Photodrop — приём фото с телефона на компьютер.
+"""DuoDrop — приём фото с телефона на компьютер.
 
 Запуск:
-    py photodrop.py
+    py duodrop.py
 
 Окно показывает QR-код со страницей приёма. Телефон открывает её,
 снимает фото штатной камерой и отправляет файл. На компьютере файл
@@ -99,12 +99,12 @@ def _rounded_rect(canvas, x1, y1, x2, y2, radius=8, **kwargs):
     return canvas.create_polygon(points, smooth=True, **kwargs)
 
 
-class PhotodropApp(_AppBase):
+class DuoDropApp(_AppBase):
     """Главное окно программы."""
 
     def __init__(self, firewall_ok: bool = True):
         super().__init__()
-        self.title("Photodrop — приём фото с телефона")
+        self.title("DuoDrop — файлы с телефона и на телефон")
         self._set_window_icon()
         # Размер с запасом: нижняя подпись не должна обрезаться. Положение
         # задано явно, чтобы окно целиком помещалось над панелью задач.
@@ -136,7 +136,7 @@ class PhotodropApp(_AppBase):
         self.outbox = outbox_mod.Outbox(OUTBOX_DIR)
         self.outbox.prepare()
 
-        self.app = server.PhotodropServer(
+        self.app = server.DuoDropServer(
             self.store,
             self.tokens,
             self.limiter,
@@ -146,7 +146,7 @@ class PhotodropApp(_AppBase):
         self.app.language = self.language
         self.app.convert_heic = self.convert_heic
 
-        self.port = self.app.start(int(os.environ.get("PHOTODROP_PORT") or self.settings.get("port") or DEFAULT_PORT))
+        self.port = self.app.start(int(os.environ.get("DUODROP_PORT") or self.settings.get("port") or DEFAULT_PORT))
 
         self.current_ip = ""
         self.current_ssid = ""
@@ -192,7 +192,7 @@ class PhotodropApp(_AppBase):
         # этого у виджетов нет настоящих окон Windows.
         self.after(400, self._register_drop_targets)
         # Автостарт туннеля — для проверок и для запуска «в один клик».
-        if os.environ.get("PHOTODROP_AUTO_TUNNEL"):
+        if os.environ.get("DUODROP_AUTO_TUNNEL"):
             self.after(1500, self._start_tunnel)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
@@ -300,7 +300,7 @@ class PhotodropApp(_AppBase):
 
         header = ttk.Frame(self, padding=(16, 14, 16, 6))
         header.pack(fill="x")
-        ttk.Label(header, text="Photodrop", style="Title.TLabel").pack(side="left")
+        ttk.Label(header, text="DuoDrop", style="Title.TLabel").pack(side="left")
         self.status_label = ttk.Label(header, text="", style="Muted.TLabel")
         self.status_label.pack(side="right")
 
@@ -899,7 +899,7 @@ class PhotodropApp(_AppBase):
     # ------------------------------------------------------------------
     def _resolve_target_dir(self) -> Path:
         """Папка назначения: сохранённая пользователем или обычная."""
-        override = os.environ.get("PHOTODROP_TARGET", "").strip()
+        override = os.environ.get("DUODROP_TARGET", "").strip()
         if override:
             return Path(override)
         saved = str(self.settings.get("last_folder") or "").strip()
@@ -912,7 +912,7 @@ class PhotodropApp(_AppBase):
     def _save_settings(self):
         # В тестовом режиме (заданы порт или папка) настройки не трогаем:
         # иначе прогон тестов испортит настройки рабочей программы.
-        if os.environ.get("PHOTODROP_PORT") or os.environ.get("PHOTODROP_TARGET"):
+        if os.environ.get("DUODROP_PORT") or os.environ.get("DUODROP_TARGET"):
             return
         self.settings["port"] = self.port
         self.settings["last_folder"] = str(self.target_dir)
@@ -1860,7 +1860,7 @@ class PhotodropApp(_AppBase):
         frame = ttk.Frame(win, style="Card.TFrame", padding=16)
         frame.pack(fill="both", expand=True)
 
-        ttk.Label(frame, text="Photodrop", style="AboutTitle.TLabel").pack(anchor="w")
+        ttk.Label(frame, text="DuoDrop", style="AboutTitle.TLabel").pack(anchor="w")
         self.about_version_label = ttk.Label(
             frame, text="", style="CardMuted.TLabel"
         )
@@ -1870,6 +1870,12 @@ class PhotodropApp(_AppBase):
             frame, text="", wraplength=430, justify="left", style="Card.TLabel"
         )
         self.about_desc_label.pack(anchor="w", fill="x")
+
+        # Подпись автора — под описанием программы.
+        self.about_author_label = ttk.Label(
+            frame, text="", style="CardMuted.TLabel"
+        )
+        self.about_author_label.pack(anchor="w", pady=(8, 0))
 
         ttk.Label(
             frame,
@@ -1956,6 +1962,7 @@ class PhotodropApp(_AppBase):
             text=i18n.gui("about_version", lang).format(version=VERSION)
         )
         self.about_desc_label.configure(text=i18n.gui("about_desc", lang))
+        self.about_author_label.configure(text=i18n.gui("about_author", lang))
         self.about_hint_label.configure(text=i18n.gui("about_donate_hint", lang))
         self.donate_link.configure(
             text=f"{i18n.gui('about_donate_link', lang)} — {DONATE_URL}"
@@ -2014,7 +2021,7 @@ class PhotodropApp(_AppBase):
 def main():
     # Правило брандмауэра: без него телефон не достучится до компьютера.
     firewall_ok = firewall.ensure_rule()
-    app = PhotodropApp(firewall_ok=firewall_ok)
+    app = DuoDropApp(firewall_ok=firewall_ok)
     app.mainloop()
 
 

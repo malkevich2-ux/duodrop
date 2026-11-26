@@ -69,7 +69,7 @@ class TestPage(unittest.TestCase):
     """Страница телефона."""
 
     def test_language_is_embedded(self):
-        page = webui.render_index("TOKEN123", "Photodrop", "en").decode("utf-8")
+        page = webui.render_index("TOKEN123", "DuoDrop", "en").decode("utf-8")
         self.assertIn('let LANG = "en";', page)
         self.assertIn('<html lang="en">', page)
         self.assertIn("TOKEN123", page)
@@ -77,21 +77,21 @@ class TestPage(unittest.TestCase):
         self.assertIn('"btn_camera": "Take a photo"', page)
 
     def test_chinese_language(self):
-        page = webui.render_index("TOKEN123", "Photodrop", "zh").decode("utf-8")
+        page = webui.render_index("TOKEN123", "DuoDrop", "zh").decode("utf-8")
         self.assertIn('let LANG = "zh";', page)
         self.assertIn('<html lang="zh-CN">', page)
 
     def test_unknown_language_falls_back(self):
-        page = webui.render_index("TOKEN123", "Photodrop", "de").decode("utf-8")
+        page = webui.render_index("TOKEN123", "DuoDrop", "de").decode("utf-8")
         self.assertIn('let LANG = "ru";', page)
 
     def test_language_switcher_present(self):
-        page = webui.render_index("TOKEN123", "Photodrop", "ru").decode("utf-8")
+        page = webui.render_index("TOKEN123", "DuoDrop", "ru").decode("utf-8")
         for code in i18n.LANGUAGES:
             self.assertIn(f'data-lang="{code}"', page)
 
     def test_no_placeholders_left(self):
-        page = webui.render_index("TOKEN123", "Photodrop", "ru").decode("utf-8")
+        page = webui.render_index("TOKEN123", "DuoDrop", "ru").decode("utf-8")
         for marker in ("__TOKEN__", "__LANG__", "__I18N__", "__HTML_LANG__"):
             self.assertNotIn(marker, page)
 
@@ -106,7 +106,7 @@ class TestServerLanguage(unittest.TestCase):
         self.store.prepare()
         self.store.set_target(root / "Downloads" / "Фото")
         self.tokens = netguard.TokenManager()
-        self.app = server.PhotodropServer(
+        self.app = server.DuoDropServer(
             self.store, self.tokens, netguard.RateLimiter(),
         )
         self.port = self.app.start(8798)
@@ -147,7 +147,7 @@ class TestRemovedText(unittest.TestCase):
         self.assertNotIn("Роутер настраивать не нужно", text)
 
     def test_no_router_hint_in_gui(self):
-        source = Path(__file__).resolve().parent.parent / "photodrop.py"
+        source = Path(__file__).resolve().parent.parent / "duodrop.py"
         text = source.read_text(encoding="utf-8")
         self.assertNotIn("Роутер настраивать не нужно", text)
 
@@ -165,7 +165,7 @@ class TestAbout(unittest.TestCase):
             self.assertTrue(i18n.gui("about_default_text", lang).strip())
 
     def test_about_button_in_gui(self):
-        source = Path(__file__).resolve().parent.parent / "photodrop.py"
+        source = Path(__file__).resolve().parent.parent / "duodrop.py"
         text = source.read_text(encoding="utf-8")
         self.assertIn("_show_about", text)
         self.assertIn("about_button", text)

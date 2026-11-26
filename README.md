@@ -1,16 +1,19 @@
-# Photodrop — send photos from your phone to your PC
+# DuoDrop — send files between your phone and your PC
 
-![Photodrop](docs/screenshot_en.png)
+![DuoDrop](docs/screenshot_en.png)
 
 The program shows a QR code. Your phone scans it, opens a page in the
 browser, takes a photo with the regular camera app and sends it to your
 computer. The file appears in a queue — you look at a preview and decide
-whether to save it to a folder or reject it.
+whether to save it to a folder or reject it. The second tab works the
+other way round: files, text and links go from the computer to the phone.
 
 Nothing is installed on the phone. No apps, no accounts, no internet
 required: just the same Wi-Fi network for the phone and the computer.
 
 Windows, Linux and macOS · Python 3.11+ · free, no ads, no subscriptions.
+
+**Author: Malkevich.**
 
 **Russian version of this file: [README.ru.md](README.ru.md).**
 
@@ -19,8 +22,8 @@ Windows, Linux and macOS · Python 3.11+ · free, no ads, no subscriptions.
 ## Quick start
 
 ```powershell
-cd path\to\photodrop
-py photodrop.py
+cd path\to\duodrop
+py duodrop.py
 ```
 
 Needs Python 3.11+ and four packages: `qrcode`, `pillow`, `pillow-heif` and
@@ -39,17 +42,17 @@ It is optional: without it the program still works, files are chosen with
 the “Add files…” button instead of being dragged in.
 
 A ready-to-run Windows build is attached to the
-[Releases](../../releases) page: `Photodrop.exe` — a single file,
+[Releases](../../releases) page: `DuoDrop.exe` — a single file,
 no console window, no installation.
 
 ## Downloads
 
-* **Windows** — a ready-to-run `Photodrop.exe` (one file, ~31 MB, no
+* **Windows** — a ready-to-run `DuoDrop.exe` (one file, ~31 MB, no
   installation, no console), attached to the
   [Releases](../../releases) page. Built with PyInstaller; see
   [Building the .exe](#building-the-exe) to rebuild it yourself.
-* **Linux / macOS** — run it from the source: `py photodrop.py` (or
-  `python3 photodrop.py`). Python 3.11+.
+* **Linux / macOS** — run it from the source: `py duodrop.py` (or
+  `python3 duodrop.py`). Python 3.11+.
 
 The program has no ads, no telemetry and no accounts — it only listens on
 your own network.
@@ -76,7 +79,7 @@ your own network.
    with a preview, other files with an icon for their type. Press “Save”
    for one file or “Save all” for the whole batch.
 
-**Where files go:** the default folder is `Downloads\Photodrop`, but it can
+**Where files go:** the default folder is `Downloads\DuoDrop`, but it can
 be changed — see [HEIC photos and the target folder](#heic-photos-and-the-target-folder).
 
 **Limit:** one file up to 64 MB. Larger files are better sent by messenger
@@ -110,7 +113,7 @@ save time — the original stays untouched until you press “Save”. With
 The target folder is no longer fixed. **“Change…”** opens a folder picker,
 and the dropdown next to it keeps the last few folders you used, so a
 project folder on the desktop is two clicks away. The choice is remembered
-between runs; `Downloads\Photodrop` stays the default.
+between runs; `Downloads\DuoDrop` stays the default.
 
 ## Sending from the computer to the phone
 
@@ -176,7 +179,8 @@ switched there too, after the page is open.
 ## About window and donations
 
 The **“About”** button in the top right corner opens a window with the
-version, a short description and a **“Support development”** block.
+version, a short description, the **“Author: Malkevich”** line and a
+**“Support development”** block.
 
 It contains a ready-to-click link
 **“Support on Boosty — https://boosty.to/malkevich/donate”**: click it and
@@ -185,10 +189,17 @@ donation text by default.
 
 You can edit the donation text right in that window:
 
-* **“Save”** — the text is stored in `%APPDATA%\Photodrop\settings.json`
+* **“Save”** — the text is stored in `%APPDATA%\DuoDrop\settings.json`
   and shown next time;
 * **“Copy text”** — puts the text on the clipboard, so you can send it in
   a message or on a page.
+
+## Author
+
+The program is written by **Malkevich**. The source code is open and
+MIT licensed — feel free to change it for your own needs.
+
+* Support page: https://boosty.to/malkevich/donate
 
 ## When the computer and the phone are on different networks
 
@@ -249,7 +260,7 @@ plus a mandatory confirmation of the file on the computer.
   raised again (up to three attempts, then “the tunnel could not be
   raised - check the internet”). Note that on reconnect Cloudflare issues
   a **new** public address, so the QR code has to be scanned again.
-* The tunnel log is written to `%APPDATA%\Photodrop\tunnel.log` — it
+* The tunnel log is written to `%APPDATA%\DuoDrop\tunnel.log` — it
   shows exactly what is happening with the connection.
 
 ## VPN breaks the connection
@@ -273,11 +284,11 @@ the computer.
 on every start. To check:
 
 ```powershell
-Get-NetFirewallRule -DisplayName 'Photodrop*'
+Get-NetFirewallRule -DisplayName 'DuoDrop*'
 ```
 
 The rule is created for the **port range 8765–8794**, not for a single
-port: if the main port is taken by another program, Photodrop takes the
+port: if the main port is taken by another program, DuoDrop takes the
 next free one and the connection must not break because of that.
 
 Without administrator rights — create the rule once by hand (PowerShell
@@ -334,16 +345,16 @@ want to see the network name and show it to the client.
 
 ## Files and folders
 
-* Where to put them — always `Downloads\Photodrop`, the folder is created
+* Where to put them — always `Downloads\DuoDrop`, the folder is created
   automatically.
 * The file name is kept as on the phone (`IMG_20261122_181500.jpg`).
   Duplicates get the suffix `_2`, `_3` and so on.
 * Files are not re-encoded: EXIF and orientation stay as they are.
   HEIC from an iPhone is saved as `.heic` (Windows 11 Photos opens it).
-* Settings live in `%APPDATA%\Photodrop\settings.json`, unconfirmed shots
-  in `%APPDATA%\Photodrop\pending\`, copies waiting to be sent to the phone
-  in `%APPDATA%\Photodrop\outbox\`, the tunnel log in
-  `%APPDATA%\Photodrop\tunnel.log`.
+* Settings live in `%APPDATA%\DuoDrop\settings.json`, unconfirmed shots
+  in `%APPDATA%\DuoDrop\pending\`, copies waiting to be sent to the phone
+  in `%APPDATA%\DuoDrop\outbox\`, the tunnel log in
+  `%APPDATA%\DuoDrop\tunnel.log`.
 
 ## Tests
 
@@ -392,15 +403,15 @@ py tools\fake_vpn.py 60
 
 ## Building the .exe
 
-Ready build: `dist\Photodrop.exe` (one file, ~31 MB, no console).
+Ready build: `dist\DuoDrop.exe` (one file, ~31 MB, no console).
 
 Rebuild after changes:
 
 ```powershell
 py tools\make_icons.py phone
 py -m PyInstaller --noconfirm --onefile --windowed `
-  --name Photodrop --icon photodrop.ico `
-  --version-file photodrop_version.txt photodrop.py
+  --name DuoDrop --icon duodrop.ico `
+  --version-file duodrop_version.txt duodrop.py
 ```
 
 The icon is drawn by code (`appicon.py`), not stored as a picture, so it
@@ -410,15 +421,15 @@ regenerate them and look at `docs\icon_*.png`.
 
 `cloudflared` (55 MB) is not bundled into the `.exe` — when the internet
 mode is switched on for the first time, the program downloads it into
-`%APPDATA%\Photodrop\tools`. The `.exe` itself can be carried on a flash
+`%APPDATA%\DuoDrop\tools`. The `.exe` itself can be carried on a flash
 drive: the settings, the target folder and the log live in
-`%APPDATA%\Photodrop` and `Downloads\Photodrop`.
+`%APPDATA%\DuoDrop` and `Downloads\DuoDrop`.
 
 ## Project structure
 
 | File | Purpose |
 |---|---|
-| `photodrop.py` | Program window: QR, queue, confirmation, “About” |
+| `duodrop.py` | Program window: QR, queue, confirmation, “About” |
 | `server.py` | HTTP server: receiving files, statuses, decisions |
 | `webui.py` | The page the phone opens |
 | `i18n.py` | Translations: Russian, English, Chinese |
@@ -445,7 +456,7 @@ drive: the settings, the target folder and the log live in
 | `tools/capture_window.py` | Screenshot of the program window by PID |
 | `tools/click_window.py` | Click inside the window (by PID) |
 | `tools/shot_lang.py` | Screenshot of the window in a given language (ru/en/zh) |
-| `tools/make_icons.py` | Draws the icon variants and builds `photodrop.ico` |
+| `tools/make_icons.py` | Draws the icon variants and builds `duodrop.ico` |
 
 ## License
 

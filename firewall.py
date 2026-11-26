@@ -16,7 +16,14 @@ import subprocess
 
 from config import DEFAULT_PORT, PORT_SEARCH_SPAN
 
-RULE_NAME = "Photodrop (приём фото с телефона)"
+RULE_NAME = "DuoDrop (обмен файлами с телефоном)"
+
+# Правила от прежних версий программы — удаляются при первом
+# запуске, чтобы в списке не осталось старого названия.
+LEGACY_RULE_NAMES = (
+    "Photodrop (приём фото с телефона)",
+    "Photodrop (порт 8765)",
+)
 
 
 def port_range() -> tuple[int, int]:
@@ -42,10 +49,11 @@ def ensure_rule() -> bool:
         return False
 
     low, high = port_range()
-    subprocess.run(
-        ["netsh", "advfirewall", "firewall", "delete", "rule", f"name={RULE_NAME}"],
-        capture_output=True, text=True, timeout=20,
-    )
+    for name in (RULE_NAME,) + LEGACY_RULE_NAMES:
+        subprocess.run(
+            ["netsh", "advfirewall", "firewall", "delete", "rule", f"name={name}"],
+            capture_output=True, text=True, timeout=20,
+        )
     try:
         result = subprocess.run(
             [

@@ -41,9 +41,9 @@ def main() -> int:
         except OSError:
             saved_settings = None
 
-    os.environ["PHOTODROP_PORT"] = "8794"
-    os.environ.pop("PHOTODROP_TARGET", None)
-    os.environ.pop("PHOTODROP_AUTO_TUNNEL", None)
+    os.environ["DUODROP_PORT"] = "8794"
+    os.environ.pop("DUODROP_TARGET", None)
+    os.environ.pop("DUODROP_AUTO_TUNNEL", None)
 
     vpn_proc = None
     if mode == "vpn":
@@ -51,14 +51,14 @@ def main() -> int:
             [sys.executable, str(PROJECT / "tools" / "fake_vpn.py"), "120"]
         )
     elif mode == "internet":
-        os.environ["PHOTODROP_AUTO_TUNNEL"] = "1"
+        os.environ["DUODROP_AUTO_TUNNEL"] = "1"
 
-    import photodrop
+    import duodrop
 
     smoke = load("smoke_gui")
     popup = load("capture_popup")
 
-    app = photodrop.PhotodropApp(firewall_ok=True)
+    app = duodrop.DuoDropApp(firewall_ok=True)
     app.update()
     pid = os.getpid()
 

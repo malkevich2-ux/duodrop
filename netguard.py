@@ -113,7 +113,7 @@ class TokenManager:
         self._lock = threading.Lock()
         # Токен из переменной окружения нужен для автоматических проверок
         # и для запуска с постоянным кодом (например, для «своего» QR).
-        preset = os.environ.get("PHOTODROP_TOKEN", "").strip()
+        preset = os.environ.get("DUODROP_TOKEN", "").strip()
         if preset:
             self._token = preset
             self._issued_at = time.time()

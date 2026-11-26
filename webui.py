@@ -23,7 +23,7 @@ INDEX_HTML = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Photodrop</title>
+<title>DuoDrop</title>
 <style>
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -108,7 +108,7 @@ INDEX_HTML = """<!DOCTYPE html>
 <body>
   <div>
     <div class="toprow">
-      <h1>Photodrop</h1>
+      <h1>DuoDrop</h1>
       <div class="langs" id="langs">
         <button class="lang" data-lang="ru">RU</button>
         <button class="lang" data-lang="en">EN</button>

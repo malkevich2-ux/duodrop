@@ -39,7 +39,7 @@ def main() -> int:
     for name in appicon.STYLES:
         appicon.make_icon(512, name).save(docs / f"icon_{name}.png")
         preview(name, docs / f"icon_{name}_sizes.png")
-    appicon.make_ico(PROJECT / "photodrop.ico", style=style)
+    appicon.make_ico(PROJECT / "duodrop.ico", style=style)
     print(f"Значки готовы. В .exe пошёл стиль: {style}")
     return 0
 

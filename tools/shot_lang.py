@@ -3,7 +3,7 @@
 Запуск:
     py tools\\shot_lang.py <ru|en|zh> [путь_к_файлу] [папка_для_показа]
 
-Папка для показа по умолчанию — настоящая «Загрузки\\Photodrop», чтобы
+Папка для показа по умолчанию — настоящая «Загрузки\\DuoDrop», чтобы
 снимок совпадал с рабочей программой. Настройки пользователя тестовый
 экземпляр не портит: их содержимое восстанавливается в конце.
 """
@@ -48,15 +48,15 @@ def main() -> int:
             saved_settings = None
 
     tmp = tempfile.TemporaryDirectory()
-    os.environ["PHOTODROP_PORT"] = "8792"
+    os.environ["DUODROP_PORT"] = "8792"
     if folder:
-        os.environ["PHOTODROP_TARGET"] = folder
+        os.environ["DUODROP_TARGET"] = folder
     else:
-        os.environ.pop("PHOTODROP_TARGET", None)
+        os.environ.pop("DUODROP_TARGET", None)
 
-    import photodrop
+    import duodrop
 
-    app = photodrop.PhotodropApp(firewall_ok=True)
+    app = duodrop.DuoDropApp(firewall_ok=True)
     app._set_language(language)
     app.update()
     time.sleep(1.0)

@@ -39,10 +39,10 @@ import i18n  # noqa: E402
 
 TOKEN = "TESTTOKEN12345678"
 PORT = 8788
-TARGET = Path(os.environ.get("TEMP", ".")) / "photodrop_smoke" / "Фото_проверка"
+TARGET = Path(os.environ.get("TEMP", ".")) / "duodrop_smoke" / "Фото_проверка"
 SHOT_DIR = PROJECT / "docs"
 SHOT = SHOT_DIR / "screenshot.png"
-BOUNDARY = "----photodropSmoke"
+BOUNDARY = "----duodropSmoke"
 # Заголовок окна зависит от выбранного языка — ищем любой из них.
 WINDOW_TITLES = {i18n.gui("window_title", lang) for lang in i18n.LANGUAGES}
 
@@ -280,7 +280,7 @@ def list_window_titles() -> list[str]:
 
 def main() -> int:
     print("=" * 60)
-    print("Сквозная проверка Photodrop")
+    print("Сквозная проверка DuoDrop")
     print("=" * 60)
 
     # Чистим папку назначения от прошлых прогонов.
@@ -290,12 +290,12 @@ def main() -> int:
     TARGET.mkdir(parents=True, exist_ok=True)
 
     env = dict(os.environ)
-    env["PHOTODROP_TOKEN"] = TOKEN
-    env["PHOTODROP_PORT"] = str(PORT)
-    env["PHOTODROP_TARGET"] = str(TARGET)
+    env["DUODROP_TOKEN"] = TOKEN
+    env["DUODROP_PORT"] = str(PORT)
+    env["DUODROP_TARGET"] = str(TARGET)
 
     process = subprocess.Popen(
-        [sys.executable, "photodrop.py"],
+        [sys.executable, "duodrop.py"],
         cwd=str(PROJECT),
         env=env,
         stdout=subprocess.PIPE,
@@ -312,7 +312,7 @@ def main() -> int:
         print("\n2. Страница камеры")
         status, body = request(f"/?t={TOKEN}")
         check(status == 200, "страница открылась с токеном")
-        check(b"Photodrop" in body, "на странице есть разметка")
+        check(b"DuoDrop" in body, "на странице есть разметка")
         status, _ = request("/?t=WRONGTOKEN")
         check(status == 403, "без правильного токена страница не отдаётся")
 
@@ -330,7 +330,7 @@ def main() -> int:
         check(not list(TARGET.iterdir()), "в папку назначения пока ничего не записано")
 
         print("\n4. Превью с учётом EXIF-поворота")
-        pending_dir = Path(os.environ.get("APPDATA", "")) / "Photodrop" / "pending"
+        pending_dir = Path(os.environ.get("APPDATA", "")) / "DuoDrop" / "pending"
         # Ищем именно наш файл по идентификатору: в папке могут лежать
         # остатки прошлых прогонов.
         previews = [

@@ -1,6 +1,6 @@
 """Сквозная проверка интернет-режима: туннель + настоящая программа.
 
-Запускает Photodrop с включённым туннелем, дожидается публичного
+Запускает DuoDrop с включённым туннелем, дожидается публичного
 адреса и проверяет, что снаружи (как из мобильной сети телефона)
 отдаётся страница программы и принимается файл.
 
@@ -25,7 +25,7 @@ sys.path.insert(0, str(PROJECT))
 
 TOKEN = "TESTGUITUNNEL1234"
 PORT = 8790
-BOUNDARY = "----photodropGuiTunnel"
+BOUNDARY = "----duodropGuiTunnel"
 failures: list[str] = []
 
 
@@ -58,16 +58,16 @@ def main() -> int:
             pass
 
     print("=" * 60)
-    print("Проверка интернет-режима Photodrop")
+    print("Проверка интернет-режима DuoDrop")
     print("=" * 60)
 
     env = dict(os.environ)
-    env["PHOTODROP_TOKEN"] = TOKEN
-    env["PHOTODROP_PORT"] = str(PORT)
-    env["PHOTODROP_AUTO_TUNNEL"] = "1"
+    env["DUODROP_TOKEN"] = TOKEN
+    env["DUODROP_PORT"] = str(PORT)
+    env["DUODROP_AUTO_TUNNEL"] = "1"
 
     process = subprocess.Popen(
-        [sys.executable, "photodrop.py"],
+        [sys.executable, "duodrop.py"],
         cwd=str(PROJECT), env=env,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         text=True, encoding="utf-8", errors="replace",
@@ -109,7 +109,7 @@ def main() -> int:
                 print(f"  попытка {attempt}: {str(exc)[:60]}")
                 time.sleep(3)
         check(status == 200, f"страница отдалась: HTTP {status}")
-        check(b"Photodrop" in body, "в ответе страница программы")
+        check(b"DuoDrop" in body, "в ответе страница программы")
         check(TOKEN.encode() in body, "токен подставлен в страницу")
 
         print("\n3. Отправляем файл через публичный адрес")
